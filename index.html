@@ -682,6 +682,56 @@
       border-color: var(--red);
       color: var(--red);
     }
+
+    /* VOLGORDE VENSTER */
+    .order-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .order-modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--text);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .order-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .order-move-btns {
+      display: flex;
+      gap: 4px;
+    }
+    .order-move-btn {
+      background: var(--btn-sec);
+      color: var(--btn-sec-text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -696,6 +746,7 @@
         <option value="phone">📱 Telefoon</option>
         <option value="tablet">📟 Tablet</option>
       </select>
+      <button type="button" class="top-tool-btn" id="orderNavBtn" onclick="window.openNavOrderModal()">↕️ Volgorde</button>
       <button type="button" class="top-tool-btn" id="refreshAppBtn" onclick="window.refreshAppData()">🔁 Ververs</button>
       <button type="button" class="top-tool-btn" id="rotateScreenBtn" onclick="window.toggleScreenOrientation()">🔄 Draai</button>
       <button type="button" class="top-tool-btn" id="themeToggleBtn" onclick="window.toggleTheme()">🌗 Licht</button>
@@ -704,26 +755,133 @@
     </div>
   </header>
 
-  <nav class="nav-bar" id="mainNav">
-    <button type="button" class="nav-btn active" data-page="vocht" onclick="window.loadPage('vocht')">💧 Vocht</button>
-    <button type="button" class="nav-btn" data-page="druk" onclick="window.loadPage('druk')">❤️ Druk</button>
-    <button type="button" class="nav-btn" data-page="medicatie" onclick="window.loadPage('medicatie')">💊 Medicatie</button>
-    <button type="button" class="nav-btn" data-page="dialyse" onclick="window.loadPage('dialyse')">🏥 Dialyse</button>
-    <button type="button" class="nav-btn" data-page="taxi" onclick="window.loadPage('taxi')">🚕 Taxi</button>
-    <button type="button" class="nav-btn" data-page="agenda" onclick="window.loadPage('agenda')">🗓️ Agenda</button>
-    <button type="button" class="nav-btn" data-page="archief" onclick="window.loadPage('archief')">🗂️ Archief</button>
-    <button type="button" class="nav-btn" data-page="instellingen" onclick="window.loadPage('instellingen')">⚙️ Instellingen</button>
-  </nav>
+  <nav class="nav-bar" id="mainNav"></nav>
 
   <main class="main-container" id="pageContainer"></main>
   <div class="lw-toast" id="lwToast"></div>
+
+  <div id="orderModalBackdrop" class="order-modal-backdrop" onclick="if(event.target===this) window.closeNavOrderModal()">
+    <div class="order-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:15px;">↕️ Hoofdstukken volgorde</strong>
+        <button type="button" class="cancel-edit-btn" onclick="window.closeNavOrderModal()">✕ Sluiten</button>
+      </div>
+      <div id="orderListContainer"></div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="submit-btn" style="margin-top:0;" onclick="window.saveNavOrder()">💾 Volgorde Opslaan</button>
+        <button type="button" class="cancel-edit-btn" style="padding:10px 12px;" onclick="window.resetNavOrder()">↺ Standaard</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function() {
       const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
       const THEME_KEY = 'lw_theme_mode';
       const DEVICE_KEY = 'lw_device_mode';
+      const NAV_ORDER_KEY = 'lw_nav_order';
+
+      const NAV_ITEMS = [
+        { key: 'vocht', label: '💧 Vocht', file: 'vocht.html' },
+        { key: 'druk', label: '❤️ Druk', file: 'druk.html' },
+        { key: 'medicatie', label: '💊 Medicatie', file: 'medicatie.html' },
+        { key: 'dialyse', label: '🏥 Dialyse', file: 'dialyse.html' },
+        { key: 'taxi', label: '🚕 Taxi', file: 'taxi.html' },
+        { key: 'agenda', label: '🗓️ Agenda', file: 'agenda.html' },
+        { key: 'archief', label: '🗂️ Archief', file: 'archief.html' },
+        { key: 'instellingen', label: '⚙️ Instellingen', file: 'instellingen.html' }
+      ];
+
+      const PAGES = NAV_ITEMS.reduce((acc, item) => {
+        acc[item.key] = item.file;
+        return acc;
+      }, {});
+
       let currentPageKey = 'vocht';
+      let currentNavOrder = NAV_ITEMS.map(x => x.key);
+      let draftNavOrder = [];
+
+      function normalizeOrder(list) {
+        const validKeys = NAV_ITEMS.map(x => x.key);
+        const out = [];
+        if (Array.isArray(list)) {
+          list.forEach(k => {
+            if (validKeys.includes(k) && !out.includes(k)) out.push(k);
+          });
+        }
+        validKeys.forEach(k => {
+          if (!out.includes(k)) out.push(k);
+        });
+        return out;
+      }
+
+      function renderNavBar() {
+        const nav = document.getElementById('mainNav');
+        if (!nav) return;
+        nav.innerHTML = currentNavOrder.map(key => {
+          const item = NAV_ITEMS.find(x => x.key === key);
+          if (!item) return '';
+          const activeClass = item.key === currentPageKey ? ' active' : '';
+          return `<button type="button" class="nav-btn${activeClass}" data-page="${item.key}" onclick="window.loadPage('${item.key}')">${item.label}</button>`;
+        }).join('');
+      }
+
+      function renderOrderModalList() {
+        const box = document.getElementById('orderListContainer');
+        if (!box) return;
+        box.innerHTML = draftNavOrder.map((key, idx) => {
+          const item = NAV_ITEMS.find(x => x.key === key);
+          return `
+            <div class="order-row">
+              <span>${idx + 1}. ${item ? item.label : key}</span>
+              <div class="order-move-btns">
+                <button type="button" class="order-move-btn" ${idx === 0 ? 'disabled' : ''} onclick="window.moveNavItem(${idx}, -1)">▲</button>
+                <button type="button" class="order-move-btn" ${idx === draftNavOrder.length - 1 ? 'disabled' : ''} onclick="window.moveNavItem(${idx}, 1)">▼</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.openNavOrderModal = function() {
+        draftNavOrder = currentNavOrder.slice();
+        renderOrderModalList();
+        document.getElementById('orderModalBackdrop').style.display = 'flex';
+      };
+
+      window.closeNavOrderModal = function() {
+        document.getElementById('orderModalBackdrop').style.display = 'none';
+      };
+
+      window.moveNavItem = function(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= draftNavOrder.length) return;
+        const copy = draftNavOrder.slice();
+        const tmp = copy[idx];
+        copy[idx] = copy[target];
+        copy[target] = tmp;
+        draftNavOrder = copy;
+        renderOrderModalList();
+      };
+
+      window.saveNavOrder = async function() {
+        currentNavOrder = normalizeOrder(draftNavOrder);
+        try { localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(currentNavOrder)); } catch (e) {}
+        renderNavBar();
+        window.closeNavOrderModal();
+        showToast('Volgorde van hoofdstukken opgeslagen.');
+        try {
+          const cfg = await window.LWApp.getConfig();
+          cfg.navOrder = currentNavOrder.slice();
+          await window.LWApp.saveConfig(cfg);
+        } catch (e) {}
+      };
+
+      window.resetNavOrder = async function() {
+        draftNavOrder = NAV_ITEMS.map(x => x.key);
+        renderOrderModalList();
+        await window.saveNavOrder();
+      };
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -819,23 +977,13 @@
       document.addEventListener('fullscreenchange', syncFullscreenButton);
       document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
-      const PAGES = {
-        vocht: 'vocht.html',
-        druk: 'druk.html',
-        medicatie: 'medicatie.html',
-        dialyse: 'dialyse.html',
-        taxi: 'taxi.html',
-        agenda: 'agenda.html',
-        archief: 'archief.html',
-        instellingen: 'instellingen.html'
-      };
-
       const defaultConfig = {
         vochtLimiet: 1000,
         droogGewicht: 109.0,
         dialyseKant: 1,
         dialyseBed: 2,
         driveScriptUrl: '',
+        navOrder: NAV_ITEMS.map(x => x.key),
         vochtTegels: [
           { produkt: 'Koffie', ml: 125 },
           { produkt: 'Thee', ml: 150 },
@@ -905,6 +1053,10 @@
             window.LWApp.getConfig(),
             window.LWDB.getOnce('vocht/logs')
           ]);
+          if (cfg && Array.isArray(cfg.navOrder)) {
+            currentNavOrder = normalizeOrder(cfg.navOrder);
+            renderNavBar();
+          }
           const today = todayStr();
           const used = (Array.isArray(vochtLogs) ? vochtLogs : [])
             .filter(l => l.datum === today)
@@ -967,7 +1119,8 @@
           return Object.assign({}, defaultConfig, remote, {
             vochtTegels: Array.isArray(remote.vochtTegels) ? remote.vochtTegels : defaultConfig.vochtTegels.slice(),
             mlTegels: Array.isArray(remote.mlTegels) ? remote.mlTegels : defaultConfig.mlTegels.slice(),
-            taxiBedrijven: Array.isArray(remote.taxiBedrijven) ? remote.taxiBedrijven : defaultConfig.taxiBedrijven.slice()
+            taxiBedrijven: Array.isArray(remote.taxiBedrijven) ? remote.taxiBedrijven : defaultConfig.taxiBedrijven.slice(),
+            navOrder: normalizeOrder(remote.navOrder || currentNavOrder)
           });
         },
         async saveConfig(nextCfg) {
@@ -1015,10 +1168,13 @@
         try {
           applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
           applyDeviceMode(localStorage.getItem(DEVICE_KEY) || 'auto');
+          const savedOrder = localStorage.getItem(NAV_ORDER_KEY);
+          if (savedOrder) currentNavOrder = normalizeOrder(JSON.parse(savedOrder));
         } catch (e) {
           applyTheme('dark');
           applyDeviceMode('auto');
         }
+        renderNavBar();
         await syncHeaderVocht();
         await window.loadPage('vocht');
       })();
