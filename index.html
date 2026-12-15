@@ -2,432 +2,528 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#020617">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <title>LW Data Systemen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>L. Wagt Data</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-hover: #334155;
-      --text: #f8fafc;
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-2: #19243e;
+      --border: #273554;
+      --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
+      --accent: #0284c7;
+      --accent-2: #38bdf8;
       --green: #22c55e;
       --orange: #f59e0b;
       --red: #ef4444;
-      --border: #334155;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 15px;
-      line-height: 1.4;
+      min-height: 100vh;
     }
-    .header {
-      background: #020617;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+    .app-header {
       position: sticky;
       top: 0;
       z-index: 100;
-    }
-    .header-top {
+      background: rgba(11, 17, 32, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .app-title { font-weight: 800; font-size: 15px; letter-spacing: 0.5px; color: var(--accent); }
-    .vocht-badge {
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.2px;
+    }
+    .header-vocht-pill {
+      background: #132238;
+      border: 1px solid #25466d;
+      color: #7dd3fc;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .nav-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 12px;
+      background: #0e1629;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+    .main-container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px 12px 48px 12px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .now-btn {
+      background: #1e2d4a;
+      color: #e0f2fe;
+      border: 1px solid #33507d;
+      border-radius: 8px;
+      padding: 6px 11px;
       font-size: 12px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--card);
+      cursor: pointer;
     }
+    .sub-tabs-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .sub-tabs-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .sub-tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active {
+      background: #1d3557;
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+    .periode-balk, .dag-nacht-balk {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .periode-btn, .dag-nacht-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .periode-btn.active, .dag-nacht-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+    .uf-card, .overview-card, .settings-box, .chart-box, .blok-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .uf-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .uf-value {
+      font-size: 20px;
+      font-weight: 900;
+      padding: 6px 10px;
+      border-radius: 9px;
+      white-space: nowrap;
+    }
+    .uf-green { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid #22c55e; }
+    .uf-orange { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid #f59e0b; }
+    .uf-red { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid #ef4444; }
     .progress-bar-bg {
       width: 100%;
-      height: 10px;
-      background: #0f172a;
-      border: 1px solid var(--border);
+      background: #0b1120;
       border-radius: 99px;
       overflow: hidden;
+      border: 1px solid var(--border);
     }
     .progress-bar-fill {
       height: 100%;
       width: 0%;
       background: var(--green);
-      transition: width 0.25s ease, background 0.25s ease;
+      transition: width 0.25s ease;
     }
-    .nav-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
-      padding: 6px;
-      background: #020617;
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 7px 1px;
-      font-size: 9.5px;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-    .nav-btn span.icon { font-size: 15px; }
-    .nav-btn.active {
-      background: var(--accent-dark);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .container {
-      padding: 12px;
-      max-width: 600px;
-      margin: 0 auto;
-      padding-bottom: 65px;
-    }
-    .section-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin: 0 0 12px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .sub-tabs-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
-    .sub-tabs-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
-    .sub-tabs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    .sub-tab-btn, .periode-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 8px 4px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-    .sub-tab-btn.active, .periode-btn.active {
-      background: var(--accent-dark);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .periode-balk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .dag-nacht-balk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .dag-nacht-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-    }
-    .dag-nacht-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
     .quick-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 600;
-      text-transform: uppercase;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
     }
-    .tile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
     .tile-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: var(--panel-2);
       color: var(--text);
-      padding: 9px 7px;
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 8px;
       font-size: 12.5px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       text-align: center;
     }
-    .tile-btn:active, .tile-btn.selected { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .tile-btn.selected {
+      background: #0369a1;
+      border-color: var(--accent-2);
+      color: #fff;
+    }
     .form-group { margin-bottom: 10px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
+      background: #0b1120;
       color: var(--text);
-      font-size: 15px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13.5px;
       font-family: inherit;
     }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
     .submit-btn {
       width: 100%;
-      padding: 13px;
-      background: var(--green);
-      color: #022c22;
-      border: none;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      margin-top: 6px;
-      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
-    }
-    .now-btn {
-      background: var(--card-hover);
-      color: var(--accent);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .edit-pill {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 5px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--accent);
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      cursor: pointer;
-    }
-    .del-pill {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 5px 8px;
-      border-radius: 6px;
-      border: 1px solid #ef4444;
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      cursor: pointer;
-    }
-    .edit-banner {
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #bae6fd;
-    }
-    .cancel-edit-btn {
-      background: var(--card-hover);
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .uf-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .uf-value { font-size: 20px; font-weight: 800; padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
-    .uf-green { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
-    .uf-orange { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
-    .uf-red { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
-    .auto-status-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
-    .st-gepland { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
-    .st-bezig { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
-    .st-afgerond { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
-    .check-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .check-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-    }
-    .check-box input { width: 17px; height: 17px; margin: 0; }
-    .verp-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-    .verp-selected-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .verp-tag {
-      background: var(--accent-dark);
+      background: var(--accent);
       color: #fff;
-      border: 1px solid var(--accent);
-      border-radius: 6px;
-      padding: 4px 8px;
+      border: 1px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .add-inline {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .add-btn {
+      background: #15803d;
+      color: #fff;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      padding: 8px 12px;
       font-size: 12.5px;
-      font-weight: 700;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-    }
-    .verp-tag button { background: transparent; border: none; color: #fff; font-weight: 900; cursor: pointer; padding: 0 2px; }
-    .verp-suggestions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-    .verp-sug-btn {
-      background: var(--bg);
+      background: #0b1120;
       border: 1px solid var(--border);
-      color: #cbd5e1;
-      border-radius: 6px;
-      padding: 5px 8px;
+      border-radius: 99px;
+      padding: 5px 10px;
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      font-weight: 700;
     }
-    .verp-sug-btn.active { background: rgba(34, 197, 94, 0.2); border-color: #22c55e; color: #4ade80; }
-    .overview-card, .blok-card, .settings-box, .chart-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-      margin-bottom: 10px;
+    .chip-del {
+      background: transparent;
+      color: #f87171;
+      border: none;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 2px;
     }
     .overview-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 12px;
       font-weight: 800;
-      color: var(--accent);
+      color: var(--accent-2);
       margin-bottom: 4px;
-      gap: 6px;
     }
-    .overview-main { font-size: 15px; font-weight: 700; color: #fff; }
-    .overview-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .overview-main {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .overview-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
     .card-actions-bar {
       display: flex;
-      justify-content: flex-end;
-      gap: 6px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
-    }
-    canvas.chart-canvas {
-      width: 100%;
-      height: 210px;
-      display: block;
-      background: #0b1220;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .chip {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
-      display: inline-flex;
-      align-items: center;
       gap: 8px;
+      justify-content: flex-end;
+      border-top: 1px solid #22304d;
+      padding-top: 8px;
+      margin-top: 8px;
     }
-    .chip-del { background: rgba(239, 68, 68, 0.2); color: #f87171; border: none; border-radius: 5px; padding: 2px 6px; font-weight: 800; cursor: pointer; }
-    .add-inline { display: flex; gap: 6px; margin-bottom: 6px; }
-    .add-btn {
-      background: var(--accent-dark);
-      color: #fff;
-      border: 1px solid var(--accent);
-      border-radius: 8px;
+    .edit-pill {
+      background: #1e3a5f;
+      color: #bae6fd;
+      border: 1px solid #38bdf8;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .del-pill {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid #ef4444;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .edit-banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 10px;
       padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .cancel-edit-btn {
+      background: #292524;
+      color: #fef3c7;
+      border: 1px solid #a8a29e;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
-      white-space: nowrap;
     }
-    .toast {
-      position: fixed;
-      bottom: 14px;
-      left: 14px;
-      right: 14px;
-      max-width: 572px;
-      margin: 0 auto;
-      padding: 12px 14px;
-      border-radius: 10px;
+    .chart-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #0b1120;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .check-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
       font-weight: 700;
-      font-size: 14px;
-      display: none;
-      z-index: 999;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      cursor: pointer;
     }
-    .toast.success { background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; }
-    .toast.error { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .verp-box {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+    }
+    .verp-selected-tags, .verp-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .verp-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #0369a1;
+      color: #fff;
+      border-radius: 99px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .verp-tag button {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0;
+    }
+    .verp-sug-btn {
+      background: #17223b;
+      color: #cbd5e1;
+      border: 1px solid #2b3c61;
+      border-radius: 99px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .verp-sug-btn.active {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #fff;
+    }
+    .auto-status-pill {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .st-gepland { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .st-bezig { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid #f59e0b; }
+    .st-afgerond { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid #22c55e; }
+    .lw-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 10000;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      display: none;
+    }
+    .lw-toast.error {
+      border-color: #ef4444;
+      background: #450a0a;
+      color: #fecaca;
+    }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="header-top">
-      <div class="app-title">L. WAGT DATA</div>
-      <div class="vocht-badge" id="vochtHeaderText">Vocht: 0 / 1000 ml</div>
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="brand-title">L. Wagt Data</div>
+      <div class="header-vocht-pill" id="headerVochtPill">💧 0 / 1000 ml</div>
     </div>
-    <div class="progress-bar-bg">
-      <div class="progress-bar-fill" id="vochtProgressBar"></div>
-    </div>
-  </div>
+    <button type="button" class="now-btn" onclick="window.loadPage('instellingen')">⚙️ Instellingen</button>
+  </header>
 
-  <div class="nav-grid">
-    <button class="nav-btn active" onclick="loadModule('vocht.html', this)"><span class="icon">💧</span><span>Vocht</span></button>
-    <button class="nav-btn" onclick="loadModule('druk.html', this)"><span class="icon">❤️</span><span>Druk</span></button>
-    <button class="nav-btn" onclick="loadModule('dialyse.html', this)"><span class="icon">🏥</span><span>Dialyse</span></button>
-    <button class="nav-btn" onclick="loadModule('medicatie.html', this)"><span class="icon">💊</span><span>Medicijn</span></button>
-    <button class="nav-btn" onclick="loadModule('taxi.html', this)"><span class="icon">🚕</span><span>Taxi</span></button>
-    <button class="nav-btn" onclick="loadModule('overzicht.html', this)"><span class="icon">📊</span><span>Overzicht</span></button>
-    <button class="nav-btn" onclick="loadModule('instellingen.html', this)"><span class="icon">⚙️</span><span>Tegels</span></button>
-  </div>
+  <nav class="nav-bar" id="mainNav">
+    <button type="button" class="nav-btn active" data-page="vocht" onclick="window.loadPage('vocht')">💧 Vocht</button>
+    <button type="button" class="nav-btn" data-page="druk" onclick="window.loadPage('druk')">❤️ Druk</button>
+    <button type="button" class="nav-btn" data-page="medicatie" onclick="window.loadPage('medicatie')">💊 Medicatie</button>
+    <button type="button" class="nav-btn" data-page="dialyse" onclick="window.loadPage('dialyse')">🏥 Dialyse</button>
+    <button type="button" class="nav-btn" data-page="taxi" onclick="window.loadPage('taxi')">🚕 Taxi</button>
+    <button type="button" class="nav-btn" data-page="agenda" onclick="window.loadPage('agenda')">🗓️ Agenda</button>
+    <button type="button" class="nav-btn" data-page="instellingen" onclick="window.loadPage('instellingen')">⚙️ Instellingen</button>
+  </nav>
 
-  <div class="container">
-    <div id="moduleHost">Laden...</div>
-  </div>
+  <main class="main-container" id="pageContainer"></main>
+  <div class="lw-toast" id="lwToast"></div>
 
-  <div id="toast" class="toast"></div>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="./firebase-config.js"></script>
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    (function() {
+      const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
 
-    window.LWApp = {
-      defaultConfig: {
+      const PAGES = {
+        vocht: 'vocht.html',
+        druk: 'druk.html',
+        medicatie: 'medicatie.html',
+        dialyse: 'dialyse.html',
+        taxi: 'taxi.html',
+        agenda: 'agenda.html',
+        instellingen: 'instellingen.html'
+      };
+
+      const defaultConfig = {
         vochtLimiet: 1000,
         droogGewicht: 109.0,
         dialyseKant: 1,
@@ -436,96 +532,155 @@
           { produkt: 'Koffie', ml: 125 },
           { produkt: 'Thee', ml: 150 },
           { produkt: 'Water', ml: 200 },
-          { produkt: 'Ranja', ml: 200 },
-          { produkt: 'Frisdrank', ml: 250 },
-          { produkt: 'Waterijsje', ml: 50 }
+          { produkt: 'Ranja', ml: 150 }
         ],
-        mlTegels: [50, 125, 200, 250],
+        mlTegels: [50, 100, 125, 150, 200, 250, 300, 500],
         taxiBedrijven: ['Comtax', 'Bluecab', 'Prive']
-      },
-      getConfig: async function() {
-        const saved = await window.LWDB.getOnce('instellingen/config');
-        return Object.assign({}, this.defaultConfig, saved || {});
-      },
-      saveConfig: async function(cfg) {
-        await window.LWDB.set('instellingen/config', cfg);
-      },
-      showToast: function(msg, type = 'success') {
-        const t = document.getElementById('toast');
-        t.textContent = msg;
-        t.className = 'toast ' + type;
-        t.style.display = 'block';
-        setTimeout(() => { t.style.display = 'none'; }, 3500);
-      },
-      updateVochtHeader: function(totaal, limiet = 1000) {
-        const used = Number(totaal) || 0;
-        const max = Number(limiet) || 1000;
-        const pct = Math.min(100, Math.max(0, Math.round((used / max) * 100)));
-        const bar = document.getElementById('vochtProgressBar');
-        bar.style.width = pct + '%';
-        bar.style.background = used > max ? 'var(--red)' : (used >= max * 0.8 ? 'var(--orange)' : 'var(--green)');
-        document.getElementById('vochtHeaderText').textContent = `Vocht: ${used}/${max} ml`;
-      },
-      refreshVochtHeaderFromDB: async function() {
-        const cfg = await this.getConfig();
-        const logs = (await window.LWDB.getOnce('vocht/logs')) || [];
-        const today = this.todayStr();
-        const used = logs.filter(l => l.datum === today).reduce((s, l) => s + (Number(l.ml) || 0), 0);
-        this.updateVochtHeader(used, cfg.vochtLimiet);
-        return { used, limiet: cfg.vochtLimiet };
-      },
-      todayStr: function() {
+      };
+
+      function p2(n) { return n < 10 ? '0' + n : String(n); }
+
+      function todayStr() {
         const d = new Date();
-        const p = n => (n < 10 ? '0' + n : n);
-        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-      },
-      nowTimeStr: function() {
+        return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+      }
+
+      function nowTimeStr() {
         const d = new Date();
-        const p = n => (n < 10 ? '0' + n : n);
-        return `${p(d.getHours())}:${p(d.getMinutes())}`;
-      },
-      nowDateTimeLocalStr: function() {
-        return `${this.todayStr()}T${this.nowTimeStr()}`;
-      },
-      esc: function(str) {
-        return String(str || '')
+        return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+      }
+
+      function nowDateTimeLocalStr() {
+        return `${todayStr()}T${nowTimeStr()}`;
+      }
+
+      function esc(str) {
+        return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
-    };
 
-    function executeModuleScripts(container) {
-      const scripts = Array.from(container.querySelectorAll('script'));
-      scripts.forEach((oldScript) => {
-        const newScript = document.createElement('script');
-        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-        newScript.textContent = oldScript.textContent;
-        oldScript.parentNode.replaceChild(newScript, oldScript);
-      });
-    }
-
-    async function loadModule(fileName, btnEl) {
-      if (btnEl) {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        btnEl.classList.add('active');
+      let toastTimer = null;
+      function showToast(msg, type = 'ok') {
+        const el = document.getElementById('lwToast');
+        el.textContent = msg;
+        el.className = 'lw-toast' + (type === 'error' ? ' error' : '');
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
       }
-      const host = document.getElementById('moduleHost');
-      try {
-        const resp = await fetch('./' + fileName, { cache: 'no-store' });
-        if (!resp.ok) throw new Error('Bestand niet gevonden: ' + fileName);
-        host.innerHTML = await resp.text();
-        executeModuleScripts(host);
-      } catch (err) {
-        host.innerHTML = `<div class="overview-card">Kan <strong>${fileName}</strong> nog niet laden (${err.message}).</div>`;
-      }
-    }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      window.LWApp.refreshVochtHeaderFromDB();
-      loadModule('vocht.html', document.querySelectorAll('.nav-btn')[0]);
-    });
+      function updateVochtHeader(used, max) {
+        const pill = document.getElementById('headerVochtPill');
+        if (!pill) return;
+        const u = Number(used) || 0;
+        const m = Number(max) || 1000;
+        pill.textContent = `💧 ${u} / ${m} ml`;
+        if (u > m) {
+          pill.style.borderColor = '#ef4444';
+          pill.style.color = '#fca5a5';
+        } else if (u >= m * 0.8) {
+          pill.style.borderColor = '#f59e0b';
+          pill.style.color = '#fde68a';
+        } else {
+          pill.style.borderColor = '#25466d';
+          pill.style.color = '#7dd3fc';
+        }
+      }
+
+      window.LWDB = {
+        async getOnce(path) {
+          const clean = String(path || '').replace(/^\/+|\/+$/g, '');
+          const r = await fetch(`${DB_BASE}/${clean}.json`);
+          if (!r.ok) return null;
+          return await r.json();
+        },
+        async set(path, data) {
+          const clean = String(path || '').replace(/^\/+|\/+$/g, '');
+          const r = await fetch(`${DB_BASE}/${clean}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          if (!r.ok) throw new Error('Firebase schrijven mislukt');
+          return await r.json();
+        }
+      };
+
+      window.LWApp = {
+        defaultConfig,
+        todayStr,
+        nowTimeStr,
+        nowDateTimeLocalStr,
+        esc,
+        showToast,
+        updateVochtHeader,
+        async getConfig() {
+          const remote = (await window.LWDB.getOnce('config')) || {};
+          return Object.assign({}, defaultConfig, remote, {
+            vochtTegels: Array.isArray(remote.vochtTegels) ? remote.vochtTegels : defaultConfig.vochtTegels.slice(),
+            mlTegels: Array.isArray(remote.mlTegels) ? remote.mlTegels : defaultConfig.mlTegels.slice(),
+            taxiBedrijven: Array.isArray(remote.taxiBedrijven) ? remote.taxiBedrijven : defaultConfig.taxiBedrijven.slice()
+          });
+        },
+        async saveConfig(nextCfg) {
+          await window.LWDB.set('config', nextCfg);
+        }
+      };
+
+      function executeFragmentScripts(container) {
+        const scripts = Array.from(container.querySelectorAll('script'));
+        scripts.forEach(oldScript => {
+          const newScript = document.createElement('script');
+          if (oldScript.src) {
+            newScript.src = oldScript.src;
+          } else {
+            newScript.textContent = oldScript.textContent;
+          }
+          oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+      }
+
+      window.loadPage = async function(pageKey) {
+        const key = PAGES[pageKey] ? pageKey : 'vocht';
+        const file = PAGES[key];
+
+        document.querySelectorAll('#mainNav .nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-page') === key);
+        });
+
+        const container = document.getElementById('pageContainer');
+        container.innerHTML = '<div class="overview-card">Laden...</div>';
+
+        try {
+          const resp = await fetch(file + '?v=' + Date.now(), { cache: 'no-store' });
+          if (!resp.ok) throw new Error('Kan ' + file + ' niet laden');
+          const html = await resp.text();
+          container.innerHTML = html;
+          executeFragmentScripts(container);
+        } catch (err) {
+          container.innerHTML = `<div class="overview-card">Fout bij laden van <strong>${esc(file)}</strong>: ${esc(err.message)}</div>`;
+        }
+      };
+
+      (async function boot() {
+        try {
+          const [cfg, vochtLogs] = await Promise.all([
+            window.LWApp.getConfig(),
+            window.LWDB.getOnce('vocht/logs')
+          ]);
+          const today = todayStr();
+          const used = (Array.isArray(vochtLogs) ? vochtLogs : [])
+            .filter(l => l.datum === today)
+            .reduce((s, l) => s + (Number(l.ml) || 0), 0);
+          updateVochtHeader(used, cfg.vochtLimiet);
+        } catch (e) {}
+        await window.loadPage('vocht');
+      })();
+    })();
   </script>
 </body>
 </html>
