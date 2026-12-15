@@ -1,955 +1,586 @@
 <style>
-  .gcal-shell {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-    color: var(--text);
-    font-family: "Google Sans", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  }
-  .gcal-topbar {
+  .ag-week-nav {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
-    background: var(--panel-2);
-    border-bottom: 1px solid var(--border);
-  }
-  .gcal-left, .gcal-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
   }
-  .gcal-logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+  .ag-week-title {
+    font-size: 13.5px;
     font-weight: 800;
-    font-size: 15px;
     color: var(--text);
-    margin-right: 4px;
   }
-  .gcal-logo-box {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(26, 115, 232, 0.35);
-  }
-  .gcal-btn {
-    background: var(--input-bg);
-    color: var(--text);
+  .ag-week-scroll {
+    overflow-x: auto;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .gcal-btn.active {
-    background: #1a73e8;
-    border-color: #4285f4;
-    color: #fff;
-  }
-  .gcal-create-btn {
-    background: #1a73e8;
-    color: #fff;
-    border: 1px solid #60a5fa;
-    border-radius: 20px;
-    padding: 7px 14px;
-    font-size: 12.5px;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .gcal-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--text);
-    padding: 0 4px;
-  }
-  .gcal-filterbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 12px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-    align-items: center;
-  }
-  .gcal-cal-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 9px;
-    border-radius: 99px;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-    border: 1px solid var(--border);
+    border-radius: 11px;
     background: var(--panel);
-    color: var(--text);
-    user-select: none;
+    margin-bottom: 12px;
   }
-  .gcal-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    display: inline-block;
+  .ag-week-grid {
+    min-width: 680px;
+    position: relative;
   }
-  .gcal-month-head {
+  .ag-week-header {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: 52px repeat(7, 1fr);
     background: var(--panel-2);
     border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 6;
   }
-  .gcal-month-head div {
+  .ag-day-head {
+    padding: 7px 4px;
     text-align: center;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
-    color: var(--muted);
-    padding: 7px 2px;
-    text-transform: uppercase;
-  }
-  .gcal-month-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-  }
-  .gcal-day-cell {
-    min-height: 92px;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    padding: 4px;
-    background: var(--panel);
+    border-left: 1px solid var(--border);
+    color: var(--text);
     cursor: pointer;
+  }
+  .ag-day-head.today {
+    background: rgba(2, 132, 199, 0.22);
+    color: var(--accent-2);
+  }
+  .ag-allday-row {
+    display: grid;
+    grid-template-columns: 52px repeat(7, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--input-bg);
+    min-height: 26px;
+  }
+  .ag-allday-cell {
+    border-left: 1px solid var(--border);
+    padding: 3px;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
-  @media (orientation: landscape) {
-    .gcal-day-cell { min-height: 76px; }
+  .ag-time-body {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px repeat(7, 1fr);
   }
-  .gcal-day-cell:nth-child(7n) { border-right: none; }
-  .gcal-day-cell.other-month { background: var(--bg); opacity: 0.62; }
-  .gcal-day-num-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  .ag-hours-col {
+    background: var(--panel-2);
   }
-  .gcal-day-num {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text);
-  }
-  .gcal-day-num.today {
-    background: #1a73e8;
-    color: #fff;
-  }
-  .gcal-ev-chip {
+  .ag-hour-label {
+    border-bottom: 1px solid var(--border);
     font-size: 10.5px;
     font-weight: 700;
-    padding: 2px 5px;
-    border-radius: 4px;
+    color: var(--muted);
+    padding: 2px 5px 0 0;
+    text-align: right;
+  }
+  .ag-day-col {
+    position: relative;
+    border-left: 1px solid var(--border);
+  }
+  .ag-day-col.today {
+    background: rgba(56, 189, 248, 0.05);
+  }
+  .ag-hour-slot {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .ag-event-block {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    background: var(--accent);
     color: #fff;
+    border: 1px solid var(--accent-2);
+    border-radius: 6px;
+    padding: 2px 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow: hidden;
+    cursor: pointer;
+    z-index: 3;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  .ag-event-chip {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 5px;
+    padding: 2px 4px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    cursor: pointer;
+  }
+
+  /* RODE TIJDSTREEP OVER DE DAGEN */
+  .ag-now-line {
+    position: absolute;
+    left: 52px;
+    right: 0;
+    height: 2px;
+    background: var(--red);
+    z-index: 5;
+    pointer-events: none;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+  }
+  .ag-now-badge {
+    position: absolute;
+    left: -50px;
+    top: -9px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 99px;
     line-height: 1.3;
   }
-  .gcal-week-wrap {
-    overflow-x: auto;
-    max-height: 520px;
-    overflow-y: auto;
-  }
-  .gcal-week-grid {
-    display: grid;
-    min-width: 640px;
-  }
-  .gcal-wk-hdr {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--panel-2);
-    border-bottom: 1px solid var(--border);
-    text-align: center;
-    padding: 6px 4px;
-    font-size: 11.5px;
-    font-weight: 800;
-  }
-  .gcal-time-lbl {
-    font-size: 10.5px;
-    color: var(--muted);
-    text-align: right;
-    padding: 2px 6px 0 0;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    height: 44px;
-  }
-  .gcal-slot-cell {
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    min-height: 44px;
-    padding: 2px;
-    cursor: pointer;
-  }
-  .gcal-agenda-list {
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .gcal-agenda-row {
-    display: grid;
-    grid-template-columns: 92px 1fr;
-    gap: 10px;
-    padding: 9px 10px;
-    border-radius: 10px;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-  }
-  .gcal-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 23, 0.78);
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-  }
-  .gcal-modal {
-    width: 100%;
-    max-width: 470px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px;
-    color: var(--text);
-    max-height: 90vh;
-    overflow-y: auto;
+  .ag-now-dot {
+    position: absolute;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    transform: translateX(-50%);
   }
 </style>
 
 <div class="section-title">
-  <span>🗓️ Google Agenda &amp; Planning</span>
-  <button type="button" class="now-btn" onclick="window.__agReloadAll()">↻ Sync Alles</button>
+  <span>🗓️ Agenda</span>
+  <button type="button" class="now-btn" onclick="window.__agNewForDate(window.LWApp.todayStr())">＋ Afspraak</button>
 </div>
 
-<div class="gcal-shell">
-  <div class="gcal-topbar">
-    <div class="gcal-left">
-      <span class="gcal-logo">
-        <span class="gcal-logo-box" id="agLogoDay">15</span>
-        <span>Agenda</span>
-      </span>
-      <button type="button" class="gcal-create-btn" onclick="window.__agOpenNewModal()">＋ Maken</button>
-      <button type="button" class="gcal-btn" onclick="window.__agGoToday()">Vandaag</button>
-      <button type="button" class="gcal-btn" onclick="window.__agStep(-1)">‹</button>
-      <button type="button" class="gcal-btn" onclick="window.__agStep(1)">›</button>
-      <span class="gcal-title" id="agHeaderLabel">December 2026</span>
-    </div>
-
-    <div class="gcal-right">
-      <button type="button" id="agViewBtnMonth" class="gcal-btn active" onclick="window.__agSetView('month')">Maand</button>
-      <button type="button" id="agViewBtnWeek" class="gcal-btn" onclick="window.__agSetView('week')">Week</button>
-      <button type="button" id="agViewBtnDay" class="gcal-btn" onclick="window.__agSetView('day')">Dag</button>
-      <button type="button" id="agViewBtnList" class="gcal-btn" onclick="window.__agSetView('list')">Planning</button>
-    </div>
-  </div>
-
-  <div class="gcal-filterbar">
-    <label class="gcal-cal-pill">
-      <input type="checkbox" id="agSrcEigen" checked onchange="window.__agRender()">
-      <span class="gcal-dot" style="background:#1a73e8;"></span> Mijn Agenda
-    </label>
-    <label class="gcal-cal-pill">
-      <input type="checkbox" id="agSrcDialyse" checked onchange="window.__agRender()">
-      <span class="gcal-dot" style="background:#d93025;"></span> Dialyse
-    </label>
-    <label class="gcal-cal-pill">
-      <input type="checkbox" id="agSrcTaxi" checked onchange="window.__agRender()">
-      <span class="gcal-dot" style="background:#f9ab00;"></span> Taxi &amp; Vervoer
-    </label>
-    <label class="gcal-cal-pill">
-      <input type="checkbox" id="agSrcMedicatie" checked onchange="window.__agRender()">
-      <span class="gcal-dot" style="background:#1e8e3e;"></span> Medicatie (alleen ingeslikt)
-    </label>
-    <label class="gcal-cal-pill">
-      <input type="checkbox" id="agSrcMetingen" onchange="window.__agRender()">
-      <span class="gcal-dot" style="background:#9334e6;"></span> Druk / Vocht
-    </label>
-  </div>
-
-  <div id="agBody"></div>
+<div class="sub-tabs-3">
+  <button type="button" id="agTabWeek" class="sub-tab-btn active" onclick="window.__agSwitchTab('week')">📅 Weekbeeld</button>
+  <button type="button" id="agTabLijst" class="sub-tab-btn" onclick="window.__agSwitchTab('lijst')">📋 Lijst</button>
+  <button type="button" id="agTabNieuw" class="sub-tab-btn" onclick="window.__agSwitchTab('nieuw')">➕ Nieuw / Wijzig</button>
 </div>
 
-<div id="agModalBackdrop" class="gcal-modal-backdrop" onclick="if(event.target===this) window.__agCloseModal()">
-  <div class="gcal-modal">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong id="agModalTitle" style="font-size:15px;">📅 Nieuwe afspraak</strong>
-      <button type="button" class="cancel-edit-btn" onclick="window.__agCloseModal()">✕ Sluiten</button>
+<!-- TAB 1: WEEKBEELD (STANDAARD BIJ OPENEN) -->
+<div id="agViewWeek">
+  <div class="settings-box" style="padding:9px 10px;">
+    <div class="ag-week-nav" style="margin-bottom:0;">
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="now-btn" onclick="window.__agShiftWeek(-7)">◀ Vorige</button>
+        <button type="button" class="now-btn" onclick="window.__agGoToday()">Vandaag</button>
+        <button type="button" class="now-btn" onclick="window.__agShiftWeek(7)">Volgende ▶</button>
+      </div>
+      <div class="ag-week-title" id="agWeekRangeLabel">Weekoverzicht</div>
+    </div>
+  </div>
+
+  <div class="ag-week-scroll" id="agWeekScrollBox">
+    <div class="ag-week-grid" id="agWeekGrid"></div>
+  </div>
+</div>
+
+<!-- TAB 2: LIJSTOVERZICHT -->
+<div id="agViewLijst" style="display:none;">
+  <div class="settings-box">
+    <input type="search" id="agSearchInput" placeholder="🔍 Zoek in afspraken, locatie of notitie..." oninput="window.__agRenderList()">
+  </div>
+  <div id="agListContainer"></div>
+</div>
+
+<!-- TAB 3: NIEUW / BEWERKEN -->
+<div id="agViewNieuw" style="display:none;">
+  <div id="agEditBanner" class="edit-banner" style="display:none;">
+    <span>✏️ Afspraak bewerken</span>
+    <button type="button" class="cancel-edit-btn" onclick="window.__agCancelEdit()">Annuleren</button>
+  </div>
+
+  <form id="agForm" class="settings-box">
+    <div class="form-group">
+      <label>Titel / Afspraak</label>
+      <input type="text" id="agTitel" placeholder="Bijv. Ziekenhuis Dialyse, Tandarts, Verjaardag" required>
     </div>
 
-    <div id="agReadonlyBox" style="display:none;"></div>
-
-    <form id="agForm">
-      <input type="hidden" id="agEditId" value="">
-      <div class="form-group">
-        <label>Titel toevoegen</label>
-        <input type="text" id="agTitel" placeholder="Bijv. Huisarts, Kapper, Bloedprikken" required>
+    <div class="form-row">
+      <div>
+        <label>Datum</label>
+        <input type="date" id="agDatum" required>
       </div>
-
-      <div class="form-row">
-        <div>
-          <label>Categorie / Kleur</label>
-          <select id="agKleur">
-            <option value="#1a73e8">🔵 Afspraak (Google Blauw)</option>
-            <option value="#0b8043">🟢 Persoonlijk / Familie (Salie)</option>
-            <option value="#8e24aa">🟣 Ziekenhuis / Arts (Druif)</option>
-            <option value="#e67c73">🩷 Herinnering / Taak (Flamingo)</option>
-            <option value="#f4511e">🟠 Belangrijk (Mandarijn)</option>
-          </select>
-        </div>
-        <div>
-          <label>Hele dag</label>
-          <select id="agHeleDag" onchange="window.__agToggleAllDay()">
-            <option value="0" selected>Nee (met tijd)</option>
-            <option value="1">Ja (hele dag)</option>
-          </select>
-        </div>
+      <div>
+        <label>Categorie</label>
+        <select id="agCategorie">
+          <option value="Medisch">🏥 Medisch / Dialyse</option>
+          <option value="Prive">👤 Privé / Gezin</option>
+          <option value="Taxi">🚕 Vervoer / Taxi</option>
+          <option value="Overig">📌 Overig</option>
+        </select>
       </div>
+    </div>
 
-      <div class="form-row">
-        <div>
-          <label>Datum</label>
-          <input type="date" id="agDatum" required>
-        </div>
-        <div id="agTijdWrap">
-          <label>Starttijd – Eindtijd</label>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-            <input type="time" id="agStartTijd" value="09:00">
-            <input type="time" id="agEindTijd" value="10:00">
-          </div>
-        </div>
+    <div class="form-row">
+      <div>
+        <label>Starttijd (leeg = hele dag)</label>
+        <input type="time" id="agStartTijd">
       </div>
+      <div>
+        <label>Eindtijd (optioneel)</label>
+        <input type="time" id="agEindTijd">
+      </div>
+    </div>
 
-      <div class="form-row">
-        <div>
-          <label>Herhaling</label>
-          <select id="agHerhaling" onchange="window.__agToggleRepeatEnd()">
-            <option value="Geen" selected>Niet herhalen</option>
-            <option value="Elke dag">Elke dag</option>
-            <option value="Om de dag">Om de dag</option>
-            <option value="Wekelijks">Elke week (deze dag)</option>
-            <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
-            <option value="Di-Do-Za">Di-Do-Za</option>
-          </select>
-        </div>
-        <div id="agRepeatEndWrap" style="opacity:0.5;">
-          <label>Einddatum herhaling</label>
-          <input type="date" id="agEinddatum">
-        </div>
+    <div class="form-row">
+      <div>
+        <label>Locatie (optioneel)</label>
+        <input type="text" id="agLocatie" placeholder="Bijv. Ziekenhuis Emmen / Stadskanaal">
       </div>
+      <div>
+        <label>Notitie (optioneel)</label>
+        <input type="text" id="agNotitie" placeholder="Extra opmerking">
+      </div>
+    </div>
 
-      <div class="form-row">
-        <div>
-          <label>Locatie</label>
-          <input type="text" id="agLocatie" placeholder="Bijv. Stadskanaal / Emmen">
-        </div>
-        <div>
-          <label>Beschrijving / Notitie</label>
-          <input type="text" id="agNotitie" placeholder="Extra info">
-        </div>
-      </div>
-
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button type="submit" class="submit-btn" id="agSaveBtn" style="margin-top:0;">💾 Opslaan in Agenda</button>
-        <button type="button" id="agDelBtn" class="del-pill" style="display:none; padding:10px 14px;" onclick="window.__agDeleteCurrent()">🗑️ Verwijderen</button>
-      </div>
-    </form>
-  </div>
+    <button type="submit" class="submit-btn" id="agSubmitBtn">💾 Afspraak Opslaan</button>
+  </form>
 </div>
 
 <script>
   (function() {
-    const DB_AGENDA_PATH = 'agenda/items';
-    const MAAND_NAMEN = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
-    const DAG_KORT = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+    const DB_PATH = 'agenda/items';
+    const START_HOUR = 6;
+    const END_HOUR = 23;
+    const HOUR_HEIGHT = 42;
+    const DAY_NAMES = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
 
-    let currentView = 'month';
-    let cursorDateStr = window.LWApp.todayStr();
+    let items = [];
+    let weekStartDate = getMonday(new Date());
+    let editingId = null;
+    let timeLineTimer = null;
 
-    let eigenItems = [];
-    let dialyseSessies = [];
-    let taxiRitten = [];
-    let medIngesliktList = [];
-    let bdLogs = [];
-    let vochtLogs = [];
+    function p2(n) { return n < 10 ? '0' + n : String(n); }
 
-    function pad2(n) { return n < 10 ? '0' + n : String(n); }
-
-    function parseLocalDate(str) {
-      const p = (str || window.LWApp.todayStr()).slice(0, 10).split('-').map(Number);
-      return new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12, 0, 0);
+    function formatDateStr(d) {
+      return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
     }
 
-    function fmtDate(dt) {
-      return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
-    }
-
-    function addDays(dateStr, delta) {
-      const d = parseLocalDate(dateStr);
-      d.setDate(d.getDate() + delta);
-      return fmtDate(d);
-    }
-
-    function startOfWeekMonday(dateStr) {
-      const d = parseLocalDate(dateStr);
+    function getMonday(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
       const day = d.getDay();
       const diff = day === 0 ? -6 : 1 - day;
       d.setDate(d.getDate() + diff);
-      return fmtDate(d);
+      return d;
     }
 
-    function buildRepeatDates(startDateStr, herh, eindStr) {
-      if (!herh || herh === 'Geen' || !eindStr) return [startDateStr];
-      const startDt = parseLocalDate(startDateStr);
-      const endDt = parseLocalDate(eindStr);
-      if (isNaN(endDt.getTime()) || endDt < startDt) return [startDateStr];
-
-      const targetDow = startDt.getDay();
-      const out = [];
-      const cur = new Date(startDt.getTime());
-      let guard = 0;
-
-      while (cur <= endDt && guard < 366) {
-        const dow = cur.getDay();
-        const ok =
-          herh === 'Elke dag' ||
-          herh === 'Om de dag' ||
-          (herh === 'Wekelijks' && dow === targetDow) ||
-          (herh === 'Ma-Wo-Vrij' && (dow === 1 || dow === 3 || dow === 5)) ||
-          (herh === 'Di-Do-Za' && (dow === 2 || dow === 4 || dow === 6));
-        if (ok) out.push(fmtDate(cur));
-        cur.setDate(cur.getDate() + (herh === 'Om de dag' ? 2 : 1));
-        guard++;
-      }
-      return out.length ? out : [startDateStr];
+    function addDays(dateObj, days) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
     }
 
-    function getUnifiedEvents(rangeStartStr, rangeEndStr) {
-      const events = [];
-      const showEigen = document.getElementById('agSrcEigen').checked;
-      const showDialyse = document.getElementById('agSrcDialyse').checked;
-      const showTaxi = document.getElementById('agSrcTaxi').checked;
-      const showMed = document.getElementById('agSrcMedicatie').checked;
-      const showMet = document.getElementById('agSrcMetingen').checked;
-
-      if (showEigen) {
-        eigenItems.forEach(item => {
-          if (!item.datum || item.datum < rangeStartStr || item.datum > rangeEndStr) return;
-          events.push({
-            id: item.id,
-            source: 'eigen',
-            datum: item.datum,
-            startTijd: item.heleDag ? '00:00' : (item.startTijd || '09:00'),
-            eindTijd: item.heleDag ? '23:59' : (item.eindTijd || ''),
-            heleDag: !!item.heleDag,
-            titel: item.titel,
-            kleur: item.kleur || '#1a73e8',
-            badge: 'Agenda',
-            details: [item.locatie ? `📍 ${item.locatie}` : '', item.notitie || ''].filter(Boolean).join(' • '),
-            raw: item
-          });
-        });
-      }
-
-      if (showDialyse) {
-        dialyseSessies.forEach(s => {
-          const dStr = (s.start || s.afspraak || '').slice(0, 10);
-          if (!dStr || dStr < rangeStartStr || dStr > rangeEndStr) return;
-          const stTime = (s.start || s.afspraak || '').slice(11, 16) || '08:00';
-          const stopTime = (s.stop || '').slice(11, 16);
-          events.push({
-            id: 'dia_' + (s.id || dStr + stTime),
-            source: 'dialyse',
-            datum: dStr,
-            startTijd: stTime,
-            eindTijd: stopTime,
-            heleDag: false,
-            titel: `🏥 Dialyse (${s.typeSess || 'Dag'})`,
-            kleur: '#d93025',
-            badge: 'Dialyse',
-            details: [
-              stopTime ? `Tot ${stopTime}` : '',
-              s.kant ? `Kant ${s.kant}` : '',
-              s.bed ? `Bed ${s.bed}` : '',
-              s.ufAdvies ? `UF advies ${s.ufAdvies} L` : '',
-              s.verpleging ? `Verpl: ${s.verpleging}` : ''
-            ].filter(Boolean).join(' • '),
-            raw: s
-          });
-        });
-      }
-
-      if (showTaxi) {
-        taxiRitten.forEach((r, idx) => {
-          const base = r.start || r.afspraak || '';
-          const dStr = base.slice(0, 10);
-          if (!dStr || dStr < rangeStartStr || dStr > rangeEndStr) return;
-          const tStr = base.slice(11, 16) || '08:00';
-          const stopStr = (r.stop || '').slice(11, 16);
-          events.push({
-            id: 'taxi_' + idx,
-            source: 'taxi',
-            datum: dStr,
-            startTijd: tStr,
-            eindTijd: stopStr,
-            heleDag: false,
-            titel: `🚕 ${r.bedrijf || 'Taxi'}: ${r.route || r.naar || 'Rit'}`,
-            kleur: '#e37400',
-            badge: 'Taxi',
-            details: [
-              r.status ? `Status: ${r.status}` : '',
-              r.chauffeur ? `Chauffeur: ${r.chauffeur}` : '',
-              r.gpsAdres ? `GPS: ${r.gpsAdres}` : '',
-              r.opmerking || ''
-            ].filter(Boolean).join(' • '),
-            raw: r
-          });
-        });
-      }
-
-      // Alleen medicijnen die daadwerkelijk zijn aangevinkt / ingeslikt (ingenomen === true)
-      if (showMed) {
-        medIngesliktList
-          .filter(m => m && m.ingenomen === true && m.datum && m.datum >= rangeStartStr && m.datum <= rangeEndStr)
-          .forEach((m, i) => {
-            const tijd = (m.tijd && /^\d{2}:\d{2}$/.test(m.tijd)) ? m.tijd : '08:00';
-            events.push({
-              id: `med_ok_${m.datum}_${i}`,
-              source: 'medicatie',
-              datum: m.datum,
-              startTijd: tijd,
-              eindTijd: '',
-              heleDag: false,
-              titel: `✅💊 ${m.naam || 'Medicijn'}`,
-              kleur: '#1e8e3e',
-              badge: 'Medicatie (Ingeslikt)',
-              details: [
-                m.blok ? `Blok: ${m.blok}` : '',
-                m.inname || m.sterkte || '',
-                m.tijd ? `Ingeslikt om ${m.tijd}` : ''
-              ].filter(Boolean).join(' • '),
-              raw: m
-            });
-          });
-      }
-
-      if (showMet) {
-        bdLogs.forEach((m, idx) => {
-          if (!m.datum || m.datum < rangeStartStr || m.datum > rangeEndStr) return;
-          events.push({
-            id: 'bd_' + idx,
-            source: 'meting',
-            datum: m.datum,
-            startTijd: m.tijd || '08:00',
-            eindTijd: '',
-            heleDag: false,
-            titel: `❤️ ${m.boven}/${m.onder} • ${m.hartslag}`,
-            kleur: '#9334e6',
-            badge: 'Bloeddruk',
-            details: m.opmerking || 'Bloeddrukmeting',
-            raw: m
-          });
-        });
-
-        const vochtByDay = {};
-        vochtLogs.forEach(v => {
-          if (!v.datum || v.datum < rangeStartStr || v.datum > rangeEndStr) return;
-          vochtByDay[v.datum] = (vochtByDay[v.datum] || 0) + (Number(v.ml) || 0);
-        });
-        Object.entries(vochtByDay).forEach(([dStr, ml]) => {
-          events.push({
-            id: 'vocht_' + dStr,
-            source: 'meting',
-            datum: dStr,
-            startTijd: '21:00',
-            eindTijd: '',
-            heleDag: true,
-            titel: `💧 Vocht totaal: ${ml} ml`,
-            kleur: '#0284c7',
-            badge: 'Vocht',
-            details: `Dagtotaal vochtinname: ${ml} ml`,
-            raw: { datum: dStr, ml }
-          });
-        });
-      }
-
-      return events.sort((a, b) => (a.datum + ' ' + a.startTijd).localeCompare(b.datum + ' ' + b.startTijd));
+    function getWeekNumber(d) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
     }
 
-    window.__agSetView = function(view) {
-      currentView = view;
-      ['Month', 'Week', 'Day', 'List'].forEach(v => {
-        document.getElementById('agViewBtn' + v).classList.toggle('active', v.toLowerCase() === view);
+    function parseTimeToMinutes(str) {
+      if (!str || !str.includes(':')) return null;
+      const parts = str.split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    window.__agSwitchTab = function(tab) {
+      ['Week', 'Lijst', 'Nieuw'].forEach(t => {
+        const key = t.toLowerCase();
+        document.getElementById('agTab' + t).classList.toggle('active', key === tab);
+        document.getElementById('agView' + t).style.display = key === tab ? 'block' : 'none';
       });
-      window.__agRender();
+      if (tab === 'week') renderWeekView();
+      if (tab === 'lijst') window.__agRenderList();
+    };
+
+    window.__agShiftWeek = function(days) {
+      weekStartDate = addDays(weekStartDate, days);
+      renderWeekView();
     };
 
     window.__agGoToday = function() {
-      cursorDateStr = window.LWApp.todayStr();
-      window.__agRender();
+      weekStartDate = getMonday(new Date());
+      renderWeekView();
     };
 
-    window.__agStep = function(dir) {
-      const d = parseLocalDate(cursorDateStr);
-      if (currentView === 'month') {
-        d.setMonth(d.getMonth() + dir);
-      } else if (currentView === 'week' || currentView === 'list') {
-        d.setDate(d.getDate() + dir * 7);
-      } else {
-        d.setDate(d.getDate() + dir);
-      }
-      cursorDateStr = fmtDate(d);
-      window.__agRender();
-    };
-
-    window.__agToggleAllDay = function() {
-      const isAll = document.getElementById('agHeleDag').value === '1';
-      document.getElementById('agTijdWrap').style.opacity = isAll ? '0.45' : '1';
-    };
-
-    window.__agToggleRepeatEnd = function() {
-      const h = document.getElementById('agHerhaling').value;
-      const w = document.getElementById('agRepeatEndWrap');
-      const e = document.getElementById('agEinddatum');
-      w.style.opacity = h === 'Geen' ? '0.5' : '1';
-      e.required = h !== 'Geen';
-      if (h !== 'Geen' && !e.value) {
-        const base = document.getElementById('agDatum').value || cursorDateStr;
-        e.value = addDays(base, 28);
-      }
-    };
-
-    window.__agOpenNewModal = function(presetDate = null, presetHour = null) {
-      document.getElementById('agReadonlyBox').style.display = 'none';
-      document.getElementById('agForm').style.display = 'block';
-      document.getElementById('agEditId').value = '';
-      document.getElementById('agModalTitle').textContent = '📅 Nieuwe afspraak toevoegen';
-      document.getElementById('agSaveBtn').textContent = '💾 Opslaan in Agenda';
-      document.getElementById('agDelBtn').style.display = 'none';
+    window.__agNewForDate = function(dateStr, hourNum) {
+      editingId = null;
+      document.getElementById('agEditBanner').style.display = 'none';
+      document.getElementById('agSubmitBtn').textContent = '💾 Afspraak Opslaan';
       document.getElementById('agForm').reset();
-
-      document.getElementById('agDatum').value = presetDate || cursorDateStr || window.LWApp.todayStr();
-      const startH = presetHour !== null ? pad2(presetHour) + ':00' : '09:00';
-      const endH = presetHour !== null ? pad2(Math.min(23, presetHour + 1)) + ':00' : '10:00';
-      document.getElementById('agStartTijd').value = startH;
-      document.getElementById('agEindTijd').value = endH;
-      document.getElementById('agHeleDag').value = '0';
-      document.getElementById('agHerhaling').value = 'Geen';
-      window.__agToggleAllDay();
-      window.__agToggleRepeatEnd();
-      document.getElementById('agModalBackdrop').style.display = 'flex';
+      document.getElementById('agDatum').value = dateStr || window.LWApp.todayStr();
+      if (typeof hourNum === 'number') {
+        document.getElementById('agStartTijd').value = `${p2(hourNum)}:00`;
+        document.getElementById('agEindTijd').value = `${p2(Math.min(23, hourNum + 1))}:00`;
+      }
+      window.__agSwitchTab('nieuw');
     };
 
-    window.__agOpenEventDetail = function(evJsonEncoded) {
-      const ev = JSON.parse(decodeURIComponent(evJsonEncoded));
-      document.getElementById('agModalBackdrop').style.display = 'flex';
+    window.__agEditItem = function(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      editingId = id;
+      document.getElementById('agEditBanner').style.display = 'flex';
+      document.getElementById('agSubmitBtn').textContent = '💾 Wijziging Opslaan';
+      document.getElementById('agTitel').value = it.titel || '';
+      document.getElementById('agDatum').value = it.datum || window.LWApp.todayStr();
+      document.getElementById('agCategorie').value = it.categorie || 'Medisch';
+      document.getElementById('agStartTijd').value = it.startTijd || it.tijd || '';
+      document.getElementById('agEindTijd').value = it.eindTijd || '';
+      document.getElementById('agLocatie').value = it.locatie || '';
+      document.getElementById('agNotitie').value = it.notitie || '';
+      window.__agSwitchTab('nieuw');
+    };
 
-      if (ev.source === 'eigen' && ev.raw) {
-        const it = ev.raw;
-        document.getElementById('agReadonlyBox').style.display = 'none';
-        document.getElementById('agForm').style.display = 'block';
-        document.getElementById('agModalTitle').textContent = '✏️ Eigen afspraak bewerken';
-        document.getElementById('agEditId').value = it.id;
-        document.getElementById('agTitel').value = it.titel || '';
-        document.getElementById('agKleur').value = it.kleur || '#1a73e8';
-        document.getElementById('agHeleDag').value = it.heleDag ? '1' : '0';
-        document.getElementById('agDatum').value = it.datum || cursorDateStr;
-        document.getElementById('agStartTijd').value = it.startTijd || '09:00';
-        document.getElementById('agEindTijd').value = it.eindTijd || '10:00';
-        document.getElementById('agHerhaling').value = it.herhaling || 'Geen';
-        document.getElementById('agEinddatum').value = it.einddatum || '';
-        document.getElementById('agLocatie').value = it.locatie || '';
-        document.getElementById('agNotitie').value = it.notitie || '';
-        document.getElementById('agSaveBtn').textContent = '💾 Wijziging Opslaan';
-        document.getElementById('agDelBtn').style.display = 'inline-block';
-        window.__agToggleAllDay();
-        window.__agToggleRepeatEnd();
+    window.__agCancelEdit = function() {
+      editingId = null;
+      document.getElementById('agEditBanner').style.display = 'none';
+      document.getElementById('agSubmitBtn').textContent = '💾 Afspraak Opslaan';
+      document.getElementById('agForm').reset();
+      document.getElementById('agDatum').value = window.LWApp.todayStr();
+      window.__agSwitchTab('week');
+    };
+
+    window.__agDeleteItem = async function(id) {
+      if (!confirm('Deze afspraak verwijderen?')) return;
+      items = items.filter(x => x.id !== id);
+      await window.LWDB.set(DB_PATH, items);
+      renderWeekView();
+      window.__agRenderList();
+      window.LWApp.showToast('Afspraak verwijderd.');
+    };
+
+    function updateCurrentTimeLine() {
+      const lineEl = document.getElementById('agNowLine');
+      const badgeEl = document.getElementById('agNowBadge');
+      if (!lineEl || !badgeEl) return;
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const minStart = START_HOUR * 60;
+      const minEnd = (END_HOUR + 1) * 60;
+
+      if (nowMins < minStart || nowMins > minEnd) {
+        lineEl.style.display = 'none';
         return;
       }
 
-      document.getElementById('agForm').style.display = 'none';
-      const ro = document.getElementById('agReadonlyBox');
-      ro.style.display = 'block';
-      document.getElementById('agModalTitle').textContent = `${ev.badge} — Details`;
-      ro.innerHTML = `
-        <div class="overview-card" style="border-left:4px solid ${ev.kleur};">
-          <div class="overview-head">
-            <span>${window.LWApp.esc(ev.datum)} • ${ev.heleDag ? 'Hele dag' : window.LWApp.esc(ev.startTijd + (ev.eindTijd ? ' - ' + ev.eindTijd : ''))}</span>
-            <span>${window.LWApp.esc(ev.badge)}</span>
+      const topPx = ((nowMins - minStart) / 60) * HOUR_HEIGHT;
+      lineEl.style.display = 'block';
+      lineEl.style.top = topPx + 'px';
+      badgeEl.textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}`;
+    }
+
+    function renderWeekView() {
+      const grid = document.getElementById('agWeekGrid');
+      const label = document.getElementById('agWeekRangeLabel');
+      if (!grid) return;
+
+      const today = window.LWApp.todayStr();
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(weekStartDate, i);
+        days.push({
+          dateObj: d,
+          dateStr: formatDateStr(d),
+          dayLabel: `${DAY_NAMES[i]} ${d.getDate()}-${d.getMonth() + 1}`
+        });
+      }
+
+      const wkNum = getWeekNumber(weekStartDate);
+      label.textContent = `Week ${wkNum} (${days[0].dayLabel} t/m ${days[6].dayLabel})`;
+
+      const totalHours = END_HOUR - START_HOUR + 1;
+      const bodyHeight = totalHours * HOUR_HEIGHT;
+
+      // Kopregel met 7 dagen
+      let html = `<div class="ag-week-header">
+        <div style="padding:7px 4px; text-align:center; font-size:11px; font-weight:800; color:var(--muted);">Wk ${wkNum}</div>
+        ${days.map(d => `
+          <div class="ag-day-head ${d.dateStr === today ? 'today' : ''}" onclick="window.__agNewForDate('${d.dateStr}')">
+            ${window.LWApp.esc(d.dayLabel)}
           </div>
-          <div class="overview-main">${window.LWApp.esc(ev.titel)}</div>
-          <div class="overview-sub">${window.LWApp.esc(ev.details || '')}</div>
+        `).join('')}
+      </div>`;
+
+      // Hele-dag afspraken rij
+      html += `<div class="ag-allday-row">
+        <div style="padding:4px 5px 0 0; text-align:right; font-size:10px; font-weight:700; color:var(--muted);">Dag</div>
+        ${days.map(d => {
+          const allDayItems = items.filter(it => it.datum === d.dateStr && !parseTimeToMinutes(it.startTijd || it.tijd));
+          return `<div class="ag-allday-cell">
+            ${allDayItems.map(it => `
+              <div class="ag-event-chip" title="${window.LWApp.esc(it.titel)}" onclick="window.__agEditItem('${window.LWApp.esc(it.id)}')">
+                ${window.LWApp.esc(it.titel)}
+              </div>
+            `).join('')}
+          </div>`;
+        }).join('')}
+      </div>`;
+
+      // Urenraster + doorlopende tijdstreep over alle 7 dagen
+      let hoursColHtml = '';
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
+        hoursColHtml += `<div class="ag-hour-label" style="height:${HOUR_HEIGHT}px;">${p2(h)}:00</div>`;
+      }
+
+      const todayIndex = days.findIndex(d => d.dateStr === today);
+      const dotHtml = todayIndex >= 0
+        ? `<div class="ag-now-dot" style="left:${((todayIndex + 0.5) / 7) * 100}%;"></div>`
+        : '';
+
+      const dayColsHtml = days.map(d => {
+        let slotsHtml = '';
+        for (let h = START_HOUR; h <= END_HOUR; h++) {
+          slotsHtml += `<div class="ag-hour-slot" style="height:${HOUR_HEIGHT}px;" onclick="window.__agNewForDate('${d.dateStr}', ${h})"></div>`;
+        }
+
+        const timedItems = items.filter(it => it.datum === d.dateStr && parseTimeToMinutes(it.startTijd || it.tijd) !== null);
+        const eventsHtml = timedItems.map(it => {
+          const startMins = parseTimeToMinutes(it.startTijd || it.tijd);
+          const endMinsRaw = parseTimeToMinutes(it.eindTijd);
+          const endMins = (endMinsRaw && endMinsRaw > startMins) ? endMinsRaw : (startMins + 60);
+
+          const clampedStart = Math.max(START_HOUR * 60, Math.min((END_HOUR + 1) * 60 - 15, startMins));
+          const duration = Math.max(25, Math.min((END_HOUR + 1) * 60 - clampedStart, endMins - clampedStart));
+
+          const topPx = ((clampedStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+          const heightPx = Math.max(20, (duration / 60) * HOUR_HEIGHT - 2);
+          const tijdLabel = it.startTijd || it.tijd || '';
+
+          return `
+            <div class="ag-event-block" style="top:${topPx}px; height:${heightPx}px;" onclick="event.stopPropagation(); window.__agEditItem('${window.LWApp.esc(it.id)}')">
+              ${window.LWApp.esc(tijdLabel)} ${window.LWApp.esc(it.titel)}
+            </div>
+          `;
+        }).join('');
+
+        return `<div class="ag-day-col ${d.dateStr === today ? 'today' : ''}" style="height:${bodyHeight}px;">
+          ${slotsHtml}
+          ${eventsHtml}
+        </div>`;
+      }).join('');
+
+      html += `<div class="ag-time-body" style="height:${bodyHeight}px;">
+        <div class="ag-hours-col">${hoursColHtml}</div>
+        ${dayColsHtml}
+        <div class="ag-now-line" id="agNowLine">
+          <span class="ag-now-badge" id="agNowBadge">--:--</span>
+          ${dotHtml}
         </div>
-      `;
-    };
+      </div>`;
 
-    window.__agCloseModal = function() {
-      document.getElementById('agModalBackdrop').style.display = 'none';
-    };
+      grid.innerHTML = html;
+      updateCurrentTimeLine();
+    }
 
-    window.__agDeleteCurrent = async function() {
-      const id = document.getElementById('agEditId').value;
-      if (!id || !confirm('Deze agenda-afspraak verwijderen?')) return;
-      eigenItems = eigenItems.filter(x => x.id !== id);
-      await window.LWDB.set(DB_AGENDA_PATH, eigenItems);
-      window.__agCloseModal();
-      window.__agRender();
-      window.LWApp.showToast('Afspraak verwijderd.');
+    window.__agRenderList = function() {
+      const container = document.getElementById('agListContainer');
+      if (!container) return;
+      const q = (document.getElementById('agSearchInput').value || '').toLowerCase().trim();
+
+      const sorted = items
+        .filter(it => {
+          if (!q) return true;
+          const hay = `${it.titel || ''} ${it.datum || ''} ${it.locatie || ''} ${it.notitie || ''} ${it.categorie || ''}`.toLowerCase();
+          return hay.includes(q);
+        })
+        .slice()
+        .sort((a, b) => {
+          const da = `${a.datum || ''} ${a.startTijd || a.tijd || '00:00'}`;
+          const db = `${b.datum || ''} ${b.startTijd || b.tijd || '00:00'}`;
+          return da.localeCompare(db);
+        });
+
+      if (!sorted.length) {
+        container.innerHTML = '<div class="overview-card">Geen afspraken gevonden.</div>';
+        return;
+      }
+
+      container.innerHTML = sorted.map(it => {
+        const tijdStr = (it.startTijd || it.tijd)
+          ? `${it.startTijd || it.tijd}${it.eindTijd ? ' - ' + it.eindTijd : ''}`
+          : 'Hele dag';
+        return `
+          <div class="overview-card">
+            <div class="overview-head">
+              <span>📅 ${window.LWApp.esc(it.datum)} • ⏰ ${window.LWApp.esc(tijdStr)}</span>
+              <span>${window.LWApp.esc(it.categorie || 'Agenda')}</span>
+            </div>
+            <div class="overview-main">${window.LWApp.esc(it.titel)}</div>
+            ${(it.locatie || it.notitie) ? `<div class="overview-sub">${it.locatie ? '📍 ' + window.LWApp.esc(it.locatie) : ''} ${it.notitie ? '— ' + window.LWApp.esc(it.notitie) : ''}</div>` : ''}
+            <div class="card-actions-bar">
+              <button type="button" class="edit-pill" onclick="window.__agEditItem('${window.LWApp.esc(it.id)}')">✏️ Wijzig</button>
+              <button type="button" class="del-pill" onclick="window.__agDeleteItem('${window.LWApp.esc(it.id)}')">🗑️ Verwijder</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     };
 
     document.getElementById('agForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const editId = document.getElementById('agEditId').value;
-      const baseDatum = document.getElementById('agDatum').value;
-      const herh = document.getElementById('agHerhaling').value;
-      const eind = document.getElementById('agEinddatum').value;
-
-      const buildObj = (id, datumStr) => ({
-        id,
+      const record = {
+        id: editingId || ('ag_' + Date.now()),
         titel: document.getElementById('agTitel').value.trim(),
-        kleur: document.getElementById('agKleur').value,
-        heleDag: document.getElementById('agHeleDag').value === '1',
-        datum: datumStr,
-        startTijd: document.getElementById('agStartTijd').value || '09:00',
-        eindTijd: document.getElementById('agEindTijd').value || '',
-        herhaling: herh,
-        einddatum: eind,
+        datum: document.getElementById('agDatum').value || window.LWApp.todayStr(),
+        categorie: document.getElementById('agCategorie').value,
+        startTijd: document.getElementById('agStartTijd').value,
+        eindTijd: document.getElementById('agEindTijd').value,
         locatie: document.getElementById('agLocatie').value.trim(),
         notitie: document.getElementById('agNotitie').value.trim()
-      });
+      };
 
-      let count = 1;
-      if (editId) {
-        const idx = eigenItems.findIndex(x => x.id === editId);
-        if (idx >= 0) eigenItems[idx] = buildObj(editId, baseDatum);
+      if (editingId) {
+        const idx = items.findIndex(x => x.id === editingId);
+        if (idx >= 0) items[idx] = record;
+        else items.unshift(record);
       } else {
-        const dates = buildRepeatDates(baseDatum, herh, eind);
-        count = dates.length;
-        dates.forEach((dStr, i) => {
-          eigenItems.unshift(buildObj('ag_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), dStr));
-        });
+        items.unshift(record);
       }
 
-      await window.LWDB.set(DB_AGENDA_PATH, eigenItems);
-      window.__agCloseModal();
-      window.__agRender();
-      window.LWApp.showToast(count > 1 ? `${count} agenda-afspraken opgeslagen.` : 'Afspraak opgeslagen in Agenda.');
+      await window.LWDB.set(DB_PATH, items);
+
+      // Spring in het weekbeeld naar de week van de opgeslagen afspraak
+      const parts = record.datum.split('-').map(Number);
+      if (parts.length === 3) {
+        weekStartDate = getMonday(new Date(parts[0], parts[1] - 1, parts[2]));
+      }
+
+      editingId = null;
+      document.getElementById('agEditBanner').style.display = 'none';
+      document.getElementById('agSubmitBtn').textContent = '💾 Afspraak Opslaan';
+      document.getElementById('agForm').reset();
+      document.getElementById('agDatum').value = window.LWApp.todayStr();
+
+      window.LWApp.showToast('Afspraak opgeslagen.');
+      window.__agSwitchTab('week');
     });
 
-    function renderMonthView() {
-      const cur = parseLocalDate(cursorDateStr);
-      const year = cur.getFullYear();
-      const month = cur.getMonth();
-      document.getElementById('agHeaderLabel').textContent = `${MAAND_NAMEN[month]} ${year}`;
-
-      const firstOfMonth = new Date(year, month, 1, 12, 0, 0);
-      const startDay = firstOfMonth.getDay() === 0 ? 6 : firstOfMonth.getDay() - 1;
-      const gridStart = new Date(year, month, 1 - startDay, 12, 0, 0);
-
-      const cells = [];
-      for (let i = 0; i < 42; i++) {
-        const d = new Date(gridStart.getTime());
-        d.setDate(gridStart.getDate() + i);
-        cells.push(d);
-      }
-
-      const rangeStart = fmtDate(cells[0]);
-      const rangeEnd = fmtDate(cells[cells.length - 1]);
-      const events = getUnifiedEvents(rangeStart, rangeEnd);
-      const byDate = {};
-      events.forEach(ev => {
-        byDate[ev.datum] = byDate[ev.datum] || [];
-        byDate[ev.datum].push(ev);
-      });
-
-      const today = window.LWApp.todayStr();
-      const headHtml = `<div class="gcal-month-head">${DAG_KORT.map(d => `<div>${d}</div>`).join('')}</div>`;
-      const gridHtml = `<div class="gcal-month-grid">${cells.map(d => {
-        const dStr = fmtDate(d);
-        const isOther = d.getMonth() !== month;
-        const isToday = dStr === today;
-        const list = byDate[dStr] || [];
-        const chips = list.slice(0, 4).map(ev => {
-          const enc = encodeURIComponent(JSON.stringify(ev));
-          const prefix = ev.heleDag ? '' : ev.startTijd + ' ';
-          return `<div class="gcal-ev-chip" style="background:${ev.kleur};" onclick="event.stopPropagation(); window.__agOpenEventDetail('${enc}')">${window.LWApp.esc(prefix + ev.titel)}</div>`;
-        }).join('');
-        const more = list.length > 4 ? `<div style="font-size:10px; color:#3b82f6; font-weight:700;">+${list.length - 4} meer</div>` : '';
-
-        return `
-          <div class="gcal-day-cell ${isOther ? 'other-month' : ''}" onclick="window.__agOpenNewModal('${dStr}', 9)">
-            <div class="gcal-day-num-row">
-              <span class="gcal-day-num ${isToday ? 'today' : ''}">${d.getDate()}</span>
-            </div>
-            ${chips}
-            ${more}
-          </div>
-        `;
-      }).join('')}</div>`;
-
-      document.getElementById('agBody').innerHTML = headHtml + gridHtml;
-    }
-
-    function renderTimeGrid(daysList) {
-      const rangeStart = daysList[0];
-      const rangeEnd = daysList[daysList.length - 1];
-      const events = getUnifiedEvents(rangeStart, rangeEnd);
-      const today = window.LWApp.todayStr();
-
-      if (daysList.length === 1) {
-        const d = parseLocalDate(daysList[0]);
-        document.getElementById('agHeaderLabel').textContent = `${d.getDate()} ${MAAND_NAMEN[d.getMonth()]} ${d.getFullYear()}`;
-      } else {
-        const d1 = parseLocalDate(rangeStart);
-        const d2 = parseLocalDate(rangeEnd);
-        document.getElementById('agHeaderLabel').textContent = `${d1.getDate()} ${MAAND_NAMEN[d1.getMonth()].slice(0,3)} – ${d2.getDate()} ${MAAND_NAMEN[d2.getMonth()].slice(0,3)} ${d2.getFullYear()}`;
-      }
-
-      const cols = `52px repeat(${daysList.length}, minmax(82px, 1fr))`;
-      let html = `<div class="gcal-week-wrap"><div class="gcal-week-grid" style="grid-template-columns:${cols};">`;
-      html += `<div class="gcal-wk-hdr">Tijd</div>`;
-      daysList.forEach((dStr, idx) => {
-        const d = parseLocalDate(dStr);
-        const isToday = dStr === today;
-        const lbl = daysList.length === 1 ? `${d.getDate()}-${d.getMonth()+1}` : `${DAG_KORT[idx]} ${d.getDate()}`;
-        html += `<div class="gcal-wk-hdr" style="${isToday ? 'color:#3b82f6;' : ''}">${lbl}</div>`;
-      });
-
-      for (let h = 6; h <= 22; h++) {
-        html += `<div class="gcal-time-lbl">${pad2(h)}:00</div>`;
-        daysList.forEach(dStr => {
-          const slotEvents = events.filter(ev => {
-            if (ev.datum !== dStr) return false;
-            if (ev.heleDag) return h === 6;
-            const evH = parseInt((ev.startTijd || '09:00').slice(0, 2), 10);
-            return evH === h || (evH < 6 && h === 6) || (evH > 22 && h === 22);
-          });
-          const evHtml = slotEvents.map(ev => {
-            const enc = encodeURIComponent(JSON.stringify(ev));
-            return `<div class="gcal-ev-chip" style="background:${ev.kleur}; margin-bottom:2px;" onclick="event.stopPropagation(); window.__agOpenEventDetail('${enc}')">${window.LWApp.esc((ev.heleDag ? '' : ev.startTijd + ' ') + ev.titel)}</div>`;
-          }).join('');
-          html += `<div class="gcal-slot-cell" onclick="window.__agOpenNewModal('${dStr}', ${h})">${evHtml}</div>`;
-        });
-      }
-
-      html += `</div></div>`;
-      document.getElementById('agBody').innerHTML = html;
-    }
-
-    function renderPlanningList() {
-      const startStr = cursorDateStr;
-      const endStr = addDays(cursorDateStr, 13);
-      const d1 = parseLocalDate(startStr);
-      const d2 = parseLocalDate(endStr);
-      document.getElementById('agHeaderLabel').textContent = `Planning: ${d1.getDate()} ${MAAND_NAMEN[d1.getMonth()].slice(0,3)} – ${d2.getDate()} ${MAAND_NAMEN[d2.getMonth()].slice(0,3)}`;
-
-      const events = getUnifiedEvents(startStr, endStr);
-      if (!events.length) {
-        document.getElementById('agBody').innerHTML = `<div class="gcal-agenda-list"><div class="overview-card">Geen afspraken in de komende 14 dagen.</div></div>`;
-        return;
-      }
-
-      document.getElementById('agBody').innerHTML = `<div class="gcal-agenda-list">${events.map(ev => {
-        const enc = encodeURIComponent(JSON.stringify(ev));
-        const d = parseLocalDate(ev.datum);
-        return `
-          <div class="gcal-agenda-row" style="border-left:4px solid ${ev.kleur}; cursor:pointer;" onclick="window.__agOpenEventDetail('${enc}')">
-            <div>
-              <div style="font-size:12px; font-weight:800; color:var(--text);">${d.getDate()} ${MAAND_NAMEN[d.getMonth()].slice(0,3)}</div>
-              <div style="font-size:11px; color:var(--muted);">${ev.heleDag ? 'Hele dag' : window.LWApp.esc(ev.startTijd + (ev.eindTijd ? ' - ' + ev.eindTijd : ''))}</div>
-            </div>
-            <div>
-              <div style="font-size:13px; font-weight:800; color:var(--text);">${window.LWApp.esc(ev.titel)}</div>
-              ${ev.details ? `<div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${window.LWApp.esc(ev.details)}</div>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('')}</div>`;
-    }
-
-    window.__agRender = function() {
-      document.getElementById('agLogoDay').textContent = String(new Date().getDate());
-      if (currentView === 'month') renderMonthView();
-      else if (currentView === 'week') renderTimeGrid(Array.from({ length: 7 }, (_, i) => addDays(startOfWeekMonday(cursorDateStr), i)));
-      else if (currentView === 'day') renderTimeGrid([cursorDateStr]);
-      else renderPlanningList();
-    };
-
-    window.__agReloadAll = async function() {
-      const today = window.LWApp.todayStr();
-      const [ag, dia, tax, medToday, medArch, bd, vocht] = await Promise.all([
-        window.LWDB.getOnce(DB_AGENDA_PATH),
-        window.LWDB.getOnce('dialyse/sessies'),
-        window.LWDB.getOnce('taxi/ritten'),
-        window.LWDB.getOnce(`medicatie/daglijst/${today}`),
-        window.LWDB.getOnce('medicatie/archief'),
-        window.LWDB.getOnce('bloeddruk/logs'),
-        window.LWDB.getOnce('vocht/logs')
-      ]);
-
-      eigenItems = Array.isArray(ag) ? ag : [];
-      dialyseSessies = Array.isArray(dia) ? dia : [];
-      taxiRitten = Array.isArray(tax) ? tax : [];
-      bdLogs = Array.isArray(bd) ? bd : [];
-      vochtLogs = Array.isArray(vocht) ? vocht : [];
-
-      const taken = [];
-      if (medToday && Array.isArray(medToday.items)) {
-        medToday.items.forEach(it => {
-          if (it && it.ingenomen === true) {
-            taken.push(Object.assign({}, it, { datum: medToday.datum || today }));
-          }
-        });
-      }
-      if (Array.isArray(medArch)) {
-        medArch.forEach(arch => {
-          if (arch && arch.datum && Array.isArray(arch.items)) {
-            arch.items.forEach(it => {
-              if (it && it.ingenomen === true) {
-                taken.push(Object.assign({}, it, { datum: arch.datum }));
-              }
-            });
-          }
-        });
-      }
-      medIngesliktList = taken;
-
-      window.__agRender();
-    };
-
     (async function initAgenda() {
-      await window.__agReloadAll();
+      document.getElementById('agDatum').value = window.LWApp.todayStr();
+      const remote = await window.LWDB.getOnce(DB_PATH);
+      items = Array.isArray(remote) ? remote : (remote && typeof remote === 'object' ? Object.values(remote) : []);
+
+      // Altijd starten in het Weekbeeld
+      window.__agSwitchTab('week');
+
+      clearInterval(timeLineTimer);
+      timeLineTimer = setInterval(() => {
+        if (!document.getElementById('agNowLine')) {
+          clearInterval(timeLineTimer);
+          return;
+        }
+        updateCurrentTimeLine();
+      }, 30000);
     })();
   })();
 </script>
