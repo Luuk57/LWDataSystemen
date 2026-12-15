@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" data-theme="dark">
+<html lang="nl" data-theme="dark" data-device="auto">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -85,15 +85,19 @@
       font-size: 11.5px;
       font-weight: 800;
     }
-    .top-tool-btn {
+    .top-tool-btn, .device-select {
       background: var(--btn-sec);
       color: var(--btn-sec-text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+    }
+    .device-select {
+      width: auto;
+      padding-right: 6px;
     }
     .nav-bar {
       display: flex;
@@ -128,9 +132,47 @@
       margin: 0 auto;
       padding: 14px 12px 48px 12px;
     }
-    @media (orientation: landscape) and (min-width: 700px) {
-      .main-container { max-width: 1040px; }
+
+    /* APPARAAT-AANPASSING: TELEFOON VS TABLET */
+    :root[data-device="phone"] .main-container {
+      max-width: 520px;
+      padding: 10px 10px 44px 10px;
     }
+    :root[data-device="phone"] .tile-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    :root[data-device="phone"] .form-row {
+      grid-template-columns: 1fr;
+    }
+    :root[data-device="phone"] .nav-btn {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    :root[data-device="tablet"] .main-container {
+      max-width: 1080px;
+      padding: 16px 18px 52px 18px;
+    }
+    :root[data-device="tablet"] .tile-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    :root[data-device="tablet"] .form-row {
+      grid-template-columns: 1fr 1fr;
+    }
+    :root[data-device="tablet"] .nav-btn {
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+
+    /* AUTOMATISCHE LANDSCAPE AANPASSING */
+    @media (orientation: landscape) and (min-width: 700px) {
+      :root[data-device="auto"] .main-container { max-width: 1040px; }
+      :root[data-device="auto"] .tile-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 520px) {
+      :root[data-device="auto"] .form-row { grid-template-columns: 1fr; }
+    }
+
     .section-title {
       display: flex;
       align-items: center;
@@ -253,9 +295,6 @@
       gap: 8px;
       margin-bottom: 12px;
     }
-    @media (orientation: landscape) and (min-width: 700px) {
-      .tile-grid { grid-template-columns: repeat(4, 1fr); }
-    }
     .tile-btn {
       background: var(--panel-2);
       color: var(--text);
@@ -278,9 +317,6 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-bottom: 10px;
-    }
-    @media (max-width: 520px) {
-      .form-row { grid-template-columns: 1fr; }
     }
     label {
       display: block;
@@ -539,6 +575,12 @@
       <div class="header-vocht-pill" id="headerVochtPill">💧 0 / 1000 ml</div>
     </div>
     <div class="header-actions">
+      <select id="deviceModeSelect" class="device-select" aria-label="Apparaat lay-out" onchange="window.setDeviceMode(this.value)">
+        <option value="auto">Auto</option>
+        <option value="phone">📱 Telefoon</option>
+        <option value="tablet">📟 Tablet</option>
+      </select>
+      <button type="button" class="top-tool-btn" id="rotateScreenBtn" onclick="window.toggleScreenOrientation()">🔄 Draai</button>
       <button type="button" class="top-tool-btn" id="themeToggleBtn" onclick="window.toggleTheme()">🌗 Licht</button>
       <button type="button" class="top-tool-btn" id="fullscreenBtn" onclick="window.toggleFullscreen()">⛶ Volledig</button>
       <button type="button" class="top-tool-btn" onclick="window.loadPage('instellingen')">⚙️</button>
@@ -562,6 +604,7 @@
     (function() {
       const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
       const THEME_KEY = 'lw_theme_mode';
+      const DEVICE_KEY = 'lw_device_mode';
 
       function applyTheme(mode) {
         const next = mode === 'light' ? 'light' : 'dark';
@@ -576,6 +619,39 @@
       window.toggleTheme = function() {
         const cur = document.documentElement.getAttribute('data-theme') || 'dark';
         applyTheme(cur === 'dark' ? 'light' : 'dark');
+      };
+
+      function applyDeviceMode(mode) {
+        const valid = ['auto', 'phone', 'tablet'].includes(mode) ? mode : 'auto';
+        document.documentElement.setAttribute('data-device', valid);
+        try { localStorage.setItem(DEVICE_KEY, valid); } catch (e) {}
+        const sel = document.getElementById('deviceModeSelect');
+        if (sel) sel.value = valid;
+      }
+
+      window.setDeviceMode = function(mode) {
+        applyDeviceMode(mode);
+        const namen = { auto: 'Automatisch', phone: 'Telefoon-lay-out', tablet: 'Tablet-lay-out' };
+        showToast('Lay-out: ' + (namen[mode] || 'Automatisch'));
+      };
+
+      window.toggleScreenOrientation = async function() {
+        const isLandscapeNow = window.innerWidth > window.innerHeight;
+        const target = isLandscapeNow ? 'portrait' : 'landscape';
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            await screen.orientation.lock(target);
+            showToast(target === 'landscape' ? 'Scherm gedraaid naar liggend (landscape).' : 'Scherm gedraaid naar staand (portrait).');
+            return;
+          }
+        } catch (err) {
+          try {
+            if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+              screen.orientation.unlock();
+            }
+          } catch (e) {}
+        }
+        showToast('Kantel je toestel of zet Automatisch draaien aan in je snelle instellingen.');
       };
 
       function syncFullscreenButton() {
@@ -773,10 +849,11 @@
 
       (async function boot() {
         try {
-          const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
-          applyTheme(savedTheme);
+          applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+          applyDeviceMode(localStorage.getItem(DEVICE_KEY) || 'auto');
         } catch (e) {
           applyTheme('dark');
+          applyDeviceMode('auto');
         }
         try {
           const [cfg, vochtLogs] = await Promise.all([
