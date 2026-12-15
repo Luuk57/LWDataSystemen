@@ -1,987 +1,1009 @@
-<!DOCTYPE html>
-<html lang="nl" data-theme="dark" data-device="auto">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>L. Wagt Data</title>
-  <style>
-    :root[data-theme="dark"] {
-      --bg: #0b1120;
-      --panel: #131c31;
-      --panel-2: #19243e;
-      --input-bg: #0b1120;
-      --border: #273554;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #0284c7;
-      --accent-2: #38bdf8;
-      --green: #22c55e;
-      --orange: #f59e0b;
-      --red: #ef4444;
-      --btn-sec: #1e2d4a;
-      --btn-sec-text: #e0f2fe;
-    }
-    :root[data-theme="light"] {
-      --bg: #f1f5f9;
-      --panel: #ffffff;
-      --panel-2: #e2e8f0;
-      --input-bg: #f8fafc;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #0284c7;
-      --accent-2: #0369a1;
-      --green: #16a34a;
-      --orange: #d97706;
-      --red: #dc2626;
-      --btn-sec: #e2e8f0;
-      --btn-sec-text: #0f172a;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-    body.pseudo-fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9998;
-      overflow-y: auto;
-    }
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .brand-wrap, .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .brand-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text);
-      letter-spacing: 0.2px;
-    }
-    .header-vocht-pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--accent-2);
-      padding: 4px 10px;
-      border-radius: 99px;
-      font-size: 11.5px;
-      font-weight: 800;
-    }
-    .top-tool-btn, .device-select {
-      background: var(--btn-sec);
-      color: var(--btn-sec-text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .device-select {
-      width: auto;
-      padding-right: 6px;
-    }
-    .nav-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 8px 12px;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      scrollbar-width: none;
-    }
-    .nav-bar::-webkit-scrollbar { display: none; }
-    .nav-btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .nav-btn.active {
-      background: var(--accent);
-      border-color: var(--accent-2);
-      color: #fff;
-    }
-    .main-container {
-      width: 100%;
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 14px 12px 48px 12px;
-    }
+<style>
+  .gcal-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    color: var(--text);
+    font-family: "Google Sans", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  .gcal-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .gcal-left, .gcal-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .gcal-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--text);
+    margin-right: 2px;
+  }
+  .gcal-logo-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .gcal-btn {
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gcal-btn.active {
+    background: #1a73e8;
+    border-color: #4285f4;
+    color: #fff;
+  }
+  .gcal-create-btn {
+    background: #1a73e8;
+    color: #fff;
+    border: 1px solid #60a5fa;
+    border-radius: 18px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .gcal-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    padding: 0 2px;
+  }
+  .gcal-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 6px 10px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+  .gcal-cal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    user-select: none;
+  }
+  .gcal-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
 
-    /* COMPACTE TELEFOON-MODUS */
-    :root[data-device="phone"] .app-header {
-      padding: 5px 8px;
-      gap: 4px;
+  /* MAAND RASTER: ALTIJD 7 GELIJKE KOLOMMEN BINNEN HET SCHERM */
+  .gcal-month-head {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .gcal-month-head div {
+    min-width: 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 6px 1px;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gcal-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+  }
+  .gcal-day-cell {
+    min-width: 0;
+    min-height: 78px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 2px;
+    background: var(--panel);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .gcal-day-cell:nth-child(7n) { border-right: none; }
+  .gcal-day-cell.other-month { background: var(--bg); opacity: 0.62; }
+  .gcal-day-cell:hover { background: var(--panel-2); }
+  .gcal-day-num-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .gcal-day-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .gcal-day-num.today {
+    background: #1a73e8;
+    color: #fff;
+  }
+  .gcal-ev-chip {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1.5px 3px;
+    border-radius: 3px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    line-height: 1.25;
+  }
+
+  /* COMPACTERE WEERGAVE OP TELEFOON / SMAL SCHERM */
+  :root[data-device="phone"] .gcal-day-cell,
+  @media (max-width: 540px) {
+    .gcal-day-cell {
+      min-height: 62px;
+      padding: 1.5px;
     }
-    :root[data-device="phone"] .brand-title {
-      font-size: 13.5px;
+    .gcal-day-num {
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
     }
-    :root[data-device="phone"] .header-vocht-pill {
-      padding: 2px 7px;
-      font-size: 10.5px;
+    .gcal-ev-chip {
+      font-size: 8.5px;
+      padding: 1px 2px;
     }
-    :root[data-device="phone"] .top-tool-btn,
-    :root[data-device="phone"] .device-select {
-      padding: 4px 6px;
-      font-size: 11px;
-      border-radius: 6px;
-    }
-    :root[data-device="phone"] .nav-bar {
-      padding: 5px 8px;
-      gap: 4px;
-    }
-    :root[data-device="phone"] .nav-btn {
-      padding: 5px 8px;
-      font-size: 11px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .main-container {
-      max-width: 440px;
-      padding: 8px 8px 32px 8px;
-    }
-    :root[data-device="phone"] .section-title {
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-    :root[data-device="phone"] .now-btn {
-      padding: 4px 8px;
-      font-size: 11px;
-    }
-    :root[data-device="phone"] .sub-tabs-3,
-    :root[data-device="phone"] .sub-tabs-4 {
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-    :root[data-device="phone"] .sub-tab-btn,
-    :root[data-device="phone"] .periode-btn,
-    :root[data-device="phone"] .dag-nacht-btn {
-      padding: 6px 4px;
-      font-size: 11px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .uf-card,
-    :root[data-device="phone"] .overview-card,
-    :root[data-device="phone"] .settings-box,
-    :root[data-device="phone"] .chart-box,
-    :root[data-device="phone"] .blok-card {
-      padding: 8px 9px;
-      margin-bottom: 8px;
-      border-radius: 9px;
-    }
-    :root[data-device="phone"] .uf-value {
-      font-size: 16px;
+    .gcal-btn, .gcal-create-btn {
       padding: 4px 7px;
-    }
-    :root[data-device="phone"] .quick-label {
-      font-size: 10.5px;
-      margin-bottom: 5px;
-    }
-    :root[data-device="phone"] .tile-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    :root[data-device="phone"] .tile-btn {
-      padding: 6px 5px;
-      font-size: 11.5px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .form-group {
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] .form-row {
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] label {
-      font-size: 11px;
-      margin-bottom: 2px;
-    }
-    :root[data-device="phone"] input,
-    :root[data-device="phone"] select,
-    :root[data-device="phone"] textarea {
-      padding: 6px 8px;
-      font-size: 12.5px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .submit-btn {
-      padding: 8px 10px;
-      font-size: 12.5px;
-      border-radius: 8px;
-    }
-    :root[data-device="phone"] .overview-main {
-      font-size: 13px;
-    }
-    :root[data-device="phone"] .overview-sub,
-    :root[data-device="phone"] .overview-head {
       font-size: 11px;
     }
-    :root[data-device="phone"] .card-actions-bar {
-      padding-top: 5px;
-      margin-top: 5px;
-      gap: 5px;
+    .gcal-title {
+      font-size: 12.5px;
     }
-    :root[data-device="phone"] .edit-pill,
-    :root[data-device="phone"] .del-pill {
-      padding: 4px 7px;
-      font-size: 10.5px;
-    }
-    :root[data-device="phone"] .check-row {
-      gap: 5px;
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] .check-box {
-      padding: 5px 7px;
-      font-size: 11.5px;
-    }
+  }
 
-    /* TABLET-MODUS */
-    :root[data-device="tablet"] .main-container {
-      max-width: 1080px;
-      padding: 16px 18px 52px 18px;
-    }
-    :root[data-device="tablet"] .tile-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    :root[data-device="tablet"] .form-row {
-      grid-template-columns: 1fr 1fr;
-    }
-    :root[data-device="tablet"] .nav-btn {
-      padding: 9px 14px;
-      font-size: 13px;
-    }
+  /* WEEK / DAG RASTER */
+  .gcal-week-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    max-height: 480px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .gcal-week-grid {
+    display: grid;
+    width: 100%;
+  }
+  .gcal-wk-hdr {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    padding: 5px 2px;
+    font-size: 10.5px;
+    font-weight: 800;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gcal-time-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    padding: 2px 4px 0 0;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    height: 40px;
+    min-width: 0;
+  }
+  .gcal-slot-cell {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    min-height: 40px;
+    padding: 1.5px;
+    cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+  }
 
-    /* AUTOMATISCHE LANDSCAPE AANPASSING */
-    @media (orientation: landscape) and (min-width: 700px) {
-      :root[data-device="auto"] .main-container { max-width: 1040px; }
-      :root[data-device="auto"] .tile-grid { grid-template-columns: repeat(4, 1fr); }
-    }
-    @media (max-width: 520px) {
-      :root[data-device="auto"] .form-row { grid-template-columns: 1fr; }
-    }
+  /* PLANNING LIJST */
+  .gcal-agenda-list {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gcal-agenda-row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .gcal-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .gcal-modal {
+    width: 100%;
+    max-width: 470px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    color: var(--text);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+</style>
 
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 12px;
-      color: var(--text);
-    }
-    .now-btn {
-      background: var(--btn-sec);
-      color: var(--btn-sec-text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .sub-tabs-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .sub-tabs-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .sub-tab-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 6px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .sub-tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent-2);
-    }
-    .periode-balk, .dag-nacht-balk {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .periode-btn, .dag-nacht-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .periode-btn.active, .dag-nacht-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent-2);
-    }
-    .uf-card, .overview-card, .settings-box, .chart-box, .blok-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .uf-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .uf-value {
-      font-size: 20px;
-      font-weight: 900;
-      padding: 6px 10px;
-      border-radius: 9px;
-      white-space: nowrap;
-    }
-    .uf-green { background: rgba(34, 197, 94, 0.16); color: var(--green); border: 1px solid var(--green); }
-    .uf-orange { background: rgba(245, 158, 11, 0.16); color: var(--orange); border: 1px solid var(--orange); }
-    .uf-red { background: rgba(239, 68, 68, 0.16); color: var(--red); border: 1px solid var(--red); }
-    .progress-bar-bg {
-      width: 100%;
-      background: var(--input-bg);
-      border-radius: 99px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--green);
-      transition: width 0.25s ease;
-    }
-    .quick-label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-bottom: 8px;
-    }
-    .tile-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tile-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-    .tile-btn.selected {
-      background: var(--accent);
-      border-color: var(--accent-2);
-      color: #fff;
-    }
-    .form-group { margin-bottom: 10px; }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    input, select, textarea {
-      width: 100%;
-      background: var(--input-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 13.5px;
-      font-family: inherit;
-    }
-    input[type="checkbox"] {
-      width: auto;
-      margin: 0;
-    }
-    .submit-btn {
-      width: 100%;
-      background: var(--accent);
-      color: #fff;
-      border: 1px solid var(--accent-2);
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      margin-top: 4px;
-    }
-    .add-inline {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .add-btn {
-      background: #15803d;
-      color: #fff;
-      border: 1px solid #22c55e;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .chip-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 99px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .chip-del {
-      background: transparent;
-      color: var(--red);
-      border: none;
-      font-weight: 900;
-      cursor: pointer;
-      padding: 0 2px;
-    }
-    .overview-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--accent-2);
-      margin-bottom: 4px;
-    }
-    .overview-main {
-      font-size: 14.5px;
-      font-weight: 800;
-      color: var(--text);
-      margin-bottom: 3px;
-    }
-    .overview-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .card-actions-bar {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-      border-top: 1px solid var(--border);
-      padding-top: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .edit-pill {
-      background: var(--btn-sec);
-      color: var(--btn-sec-text);
-      border: 1px solid var(--accent-2);
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .del-pill {
-      background: rgba(239, 68, 68, 0.14);
-      color: var(--red);
-      border: 1px solid var(--red);
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .edit-banner {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid var(--orange);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 800;
-    }
-    .cancel-edit-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 9px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .chart-canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      background: var(--input-bg);
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .check-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .check-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .verp-box {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px;
-    }
-    .verp-selected-tags, .verp-suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .verp-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--accent);
-      color: #fff;
-      border-radius: 99px;
-      padding: 3px 9px;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-    .verp-tag button {
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-weight: 900;
-      cursor: pointer;
-      padding: 0;
-    }
-    .verp-sug-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 99px;
-      padding: 4px 9px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .verp-sug-btn.active {
-      background: #15803d;
-      border-color: #22c55e;
-      color: #fff;
-    }
-    .auto-status-pill {
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 800;
-    }
-    .st-gepland { background: rgba(56, 189, 248, 0.16); color: var(--accent-2); border: 1px solid var(--accent-2); }
-    .st-bezig { background: rgba(245, 158, 11, 0.16); color: var(--orange); border: 1px solid var(--orange); }
-    .st-afgerond { background: rgba(34, 197, 94, 0.16); color: var(--green); border: 1px solid var(--green); }
-    .lw-toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--accent-2);
-      border-radius: 10px;
-      padding: 9px 15px;
-      font-size: 13px;
-      font-weight: 700;
-      z-index: 10000;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-      display: none;
-    }
-    .lw-toast.error {
-      border-color: var(--red);
-      color: var(--red);
-    }
-  </style>
-</head>
-<body>
-  <header class="app-header">
-    <div class="brand-wrap">
-      <div class="brand-title">L. Wagt Data</div>
-      <div class="header-vocht-pill" id="headerVochtPill">💧 0 / 1000 ml</div>
+<div class="section-title">
+  <span>🗓️ Google Agenda &amp; Planning</span>
+  <button type="button" class="now-btn" onclick="window.__agReloadAll()">↻ Sync</button>
+</div>
+
+<div class="gcal-shell">
+  <div class="gcal-topbar">
+    <div class="gcal-left">
+      <span class="gcal-logo">
+        <span class="gcal-logo-box" id="agLogoDay">15</span>
+        <span>Agenda</span>
+      </span>
+      <button type="button" class="gcal-create-btn" onclick="window.__agOpenNewModal()">＋ Maken</button>
+      <button type="button" class="gcal-btn" onclick="window.__agGoToday()">Vandaag</button>
+      <button type="button" class="gcal-btn" onclick="window.__agStep(-1)">‹</button>
+      <button type="button" class="gcal-btn" onclick="window.__agStep(1)">›</button>
+      <span class="gcal-title" id="agHeaderLabel">December 2026</span>
     </div>
-    <div class="header-actions">
-      <select id="deviceModeSelect" class="device-select" aria-label="Apparaat lay-out" onchange="window.setDeviceMode(this.value)">
-        <option value="auto">Auto</option>
-        <option value="phone">📱 Telefoon</option>
-        <option value="tablet">📟 Tablet</option>
-      </select>
-      <button type="button" class="top-tool-btn" id="rotateScreenBtn" onclick="window.toggleScreenOrientation()">🔄 Draai</button>
-      <button type="button" class="top-tool-btn" id="themeToggleBtn" onclick="window.toggleTheme()">🌗 Licht</button>
-      <button type="button" class="top-tool-btn" id="fullscreenBtn" onclick="window.toggleFullscreen()">⛶ Volledig</button>
-      <button type="button" class="top-tool-btn" onclick="window.loadPage('instellingen')">⚙️</button>
+
+    <div class="gcal-right">
+      <button type="button" id="agViewBtnMonth" class="gcal-btn active" onclick="window.__agSetView('month')">Maand</button>
+      <button type="button" id="agViewBtnWeek" class="gcal-btn" onclick="window.__agSetView('week')">Week</button>
+      <button type="button" id="agViewBtnDay" class="gcal-btn" onclick="window.__agSetView('day')">Dag</button>
+      <button type="button" id="agViewBtnList" class="gcal-btn" onclick="window.__agSetView('list')">Planning</button>
     </div>
-  </header>
+  </div>
 
-  <nav class="nav-bar" id="mainNav">
-    <button type="button" class="nav-btn active" data-page="vocht" onclick="window.loadPage('vocht')">💧 Vocht</button>
-    <button type="button" class="nav-btn" data-page="druk" onclick="window.loadPage('druk')">❤️ Druk</button>
-    <button type="button" class="nav-btn" data-page="medicatie" onclick="window.loadPage('medicatie')">💊 Medicatie</button>
-    <button type="button" class="nav-btn" data-page="dialyse" onclick="window.loadPage('dialyse')">🏥 Dialyse</button>
-    <button type="button" class="nav-btn" data-page="taxi" onclick="window.loadPage('taxi')">🚕 Taxi</button>
-    <button type="button" class="nav-btn" data-page="agenda" onclick="window.loadPage('agenda')">🗓️ Agenda</button>
-    <button type="button" class="nav-btn" data-page="instellingen" onclick="window.loadPage('instellingen')">⚙️ Instellingen</button>
-  </nav>
+  <div class="gcal-filterbar">
+    <label class="gcal-cal-pill">
+      <input type="checkbox" id="agSrcEigen" checked onchange="window.__agRender()">
+      <span class="gcal-dot" style="background:#1a73e8;"></span> Mijn Agenda
+    </label>
+    <label class="gcal-cal-pill">
+      <input type="checkbox" id="agSrcDialyse" checked onchange="window.__agRender()">
+      <span class="gcal-dot" style="background:#d93025;"></span> Dialyse
+    </label>
+    <label class="gcal-cal-pill">
+      <input type="checkbox" id="agSrcTaxi" checked onchange="window.__agRender()">
+      <span class="gcal-dot" style="background:#f9ab00;"></span> Taxi
+    </label>
+    <label class="gcal-cal-pill">
+      <input type="checkbox" id="agSrcMedicatie" checked onchange="window.__agRender()">
+      <span class="gcal-dot" style="background:#1e8e3e;"></span> Medicatie (ingeslikt)
+    </label>
+    <label class="gcal-cal-pill">
+      <input type="checkbox" id="agSrcMetingen" onchange="window.__agRender()">
+      <span class="gcal-dot" style="background:#9334e6;"></span> Druk / Vocht
+    </label>
+  </div>
 
-  <main class="main-container" id="pageContainer"></main>
-  <div class="lw-toast" id="lwToast"></div>
+  <div id="agBody"></div>
+</div>
 
-  <script>
-    (function() {
-      const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
-      const THEME_KEY = 'lw_theme_mode';
-      const DEVICE_KEY = 'lw_device_mode';
+<div id="agModalBackdrop" class="gcal-modal-backdrop" onclick="if(event.target===this) window.__agCloseModal()">
+  <div class="gcal-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="agModalTitle" style="font-size:15px;">📅 Nieuwe afspraak</strong>
+      <button type="button" class="cancel-edit-btn" onclick="window.__agCloseModal()">✕ Sluiten</button>
+    </div>
 
-      function applyTheme(mode) {
-        const next = mode === 'light' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-        const btn = document.getElementById('themeToggleBtn');
-        if (btn) {
-          btn.textContent = next === 'light' ? '🌓 Donker' : '🌗 Licht';
-        }
+    <div id="agReadonlyBox" style="display:none;"></div>
+
+    <form id="agForm">
+      <input type="hidden" id="agEditId" value="">
+      <div class="form-group">
+        <label>Titel toevoegen</label>
+        <input type="text" id="agTitel" placeholder="Bijv. Huisarts, Kapper, Bloedprikken" required>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Categorie / Kleur</label>
+          <select id="agKleur">
+            <option value="#1a73e8">🔵 Afspraak (Google Blauw)</option>
+            <option value="#0b8043">🟢 Persoonlijk / Familie (Salie)</option>
+            <option value="#8e24aa">🟣 Ziekenhuis / Arts (Druif)</option>
+            <option value="#e67c73">🩷 Herinnering / Taak (Flamingo)</option>
+            <option value="#f4511e">🟠 Belangrijk (Mandarijn)</option>
+          </select>
+        </div>
+        <div>
+          <label>Hele dag</label>
+          <select id="agHeleDag" onchange="window.__agToggleAllDay()">
+            <option value="0" selected>Nee (met tijd)</option>
+            <option value="1">Ja (hele dag)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Datum</label>
+          <input type="date" id="agDatum" required>
+        </div>
+        <div id="agTijdWrap">
+          <label>Starttijd – Eindtijd</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <input type="time" id="agStartTijd" value="09:00">
+            <input type="time" id="agEindTijd" value="10:00">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Herhaling</label>
+          <select id="agHerhaling" onchange="window.__agToggleRepeatEnd()">
+            <option value="Geen" selected>Niet herhalen</option>
+            <option value="Elke dag">Elke dag</option>
+            <option value="Om de dag">Om de dag</option>
+            <option value="Wekelijks">Elke week (deze dag)</option>
+            <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+            <option value="Di-Do-Za">Di-Do-Za</option>
+          </select>
+        </div>
+        <div id="agRepeatEndWrap" style="opacity:0.5;">
+          <label>Einddatum herhaling</label>
+          <input type="date" id="agEinddatum">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Locatie</label>
+          <input type="text" id="agLocatie" placeholder="Bijv. Stadskanaal / Emmen">
+        </div>
+        <div>
+          <label>Beschrijving / Notitie</label>
+          <input type="text" id="agNotitie" placeholder="Extra info">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="submit" class="submit-btn" id="agSaveBtn" style="margin-top:0;">💾 Opslaan in Agenda</button>
+        <button type="button" id="agDelBtn" class="del-pill" style="display:none; padding:10px 14px;" onclick="window.__agDeleteCurrent()">🗑️ Verwijderen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const DB_AGENDA_PATH = 'agenda/items';
+    const MAAND_NAMEN = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+    const DAG_KORT = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+
+    let currentView = 'month';
+    let cursorDateStr = window.LWApp.todayStr();
+
+    let eigenItems = [];
+    let dialyseSessies = [];
+    let taxiRitten = [];
+    let medIngesliktList = [];
+    let bdLogs = [];
+    let vochtLogs = [];
+
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+    function parseLocalDate(str) {
+      const p = (str || window.LWApp.todayStr()).slice(0, 10).split('-').map(Number);
+      return new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12, 0, 0);
+    }
+
+    function fmtDate(dt) {
+      return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+    }
+
+    function addDays(dateStr, delta) {
+      const d = parseLocalDate(dateStr);
+      d.setDate(d.getDate() + delta);
+      return fmtDate(d);
+    }
+
+    function startOfWeekMonday(dateStr) {
+      const d = parseLocalDate(dateStr);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return fmtDate(d);
+    }
+
+    function buildRepeatDates(startDateStr, herh, eindStr) {
+      if (!herh || herh === 'Geen' || !eindStr) return [startDateStr];
+      const startDt = parseLocalDate(startDateStr);
+      const endDt = parseLocalDate(eindStr);
+      if (isNaN(endDt.getTime()) || endDt < startDt) return [startDateStr];
+
+      const targetDow = startDt.getDay();
+      const out = [];
+      const cur = new Date(startDt.getTime());
+      let guard = 0;
+
+      while (cur <= endDt && guard < 366) {
+        const dow = cur.getDay();
+        const ok =
+          herh === 'Elke dag' ||
+          herh === 'Om de dag' ||
+          (herh === 'Wekelijks' && dow === targetDow) ||
+          (herh === 'Ma-Wo-Vrij' && (dow === 1 || dow === 3 || dow === 5)) ||
+          (herh === 'Di-Do-Za' && (dow === 2 || dow === 4 || dow === 6));
+        if (ok) out.push(fmtDate(cur));
+        cur.setDate(cur.getDate() + (herh === 'Om de dag' ? 2 : 1));
+        guard++;
       }
+      return out.length ? out : [startDateStr];
+    }
 
-      window.toggleTheme = function() {
-        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-        applyTheme(cur === 'dark' ? 'light' : 'dark');
-      };
+    function getUnifiedEvents(rangeStartStr, rangeEndStr) {
+      const events = [];
+      const showEigen = document.getElementById('agSrcEigen').checked;
+      const showDialyse = document.getElementById('agSrcDialyse').checked;
+      const showTaxi = document.getElementById('agSrcTaxi').checked;
+      const showMed = document.getElementById('agSrcMedicatie').checked;
+      const showMet = document.getElementById('agSrcMetingen').checked;
 
-      function applyDeviceMode(mode) {
-        const valid = ['auto', 'phone', 'tablet'].includes(mode) ? mode : 'auto';
-        document.documentElement.setAttribute('data-device', valid);
-        try { localStorage.setItem(DEVICE_KEY, valid); } catch (e) {}
-        const sel = document.getElementById('deviceModeSelect');
-        if (sel) sel.value = valid;
-      }
-
-      window.setDeviceMode = function(mode) {
-        applyDeviceMode(mode);
-        const namen = { auto: 'Automatisch', phone: 'Telefoon (compact)', tablet: 'Tablet (breed)' };
-        showToast('Lay-out: ' + (namen[mode] || 'Automatisch'));
-      };
-
-      window.toggleScreenOrientation = async function() {
-        const isLandscapeNow = window.innerWidth > window.innerHeight;
-        const target = isLandscapeNow ? 'portrait' : 'landscape';
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock(target);
-            showToast(target === 'landscape' ? 'Scherm gedraaid naar liggend (landscape).' : 'Scherm gedraaid naar staand (portrait).');
-            return;
-          }
-        } catch (err) {
-          try {
-            if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-              screen.orientation.unlock();
-            }
-          } catch (e) {}
-        }
-        showToast('Kantel je toestel of zet Automatisch draaien aan in je snelle instellingen.');
-      };
-
-      function syncFullscreenButton() {
-        const btn = document.getElementById('fullscreenBtn');
-        const active = !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('pseudo-fullscreen'));
-        if (btn) btn.textContent = active ? '🗗 Venster' : '⛶ Volledig';
-      }
-
-      window.toggleFullscreen = async function() {
-        const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        try {
-          if (!isNativeFs && !document.body.classList.contains('pseudo-fullscreen')) {
-            if (document.documentElement.requestFullscreen) {
-              await document.documentElement.requestFullscreen();
-              syncFullscreenButton();
-              return;
-            }
-            if (document.documentElement.webkitRequestFullscreen) {
-              document.documentElement.webkitRequestFullscreen();
-              syncFullscreenButton();
-              return;
-            }
-            document.body.classList.add('pseudo-fullscreen');
-            syncFullscreenButton();
-          } else {
-            if (isNativeFs && document.exitFullscreen) {
-              await document.exitFullscreen();
-            } else if (isNativeFs && document.webkitExitFullscreen) {
-              document.webkitExitFullscreen();
-            }
-            document.body.classList.remove('pseudo-fullscreen');
-            syncFullscreenButton();
-          }
-        } catch (err) {
-          document.body.classList.toggle('pseudo-fullscreen');
-          syncFullscreenButton();
-        }
-      };
-
-      document.addEventListener('fullscreenchange', syncFullscreenButton);
-      document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
-
-      const PAGES = {
-        vocht: 'vocht.html',
-        druk: 'druk.html',
-        medicatie: 'medicatie.html',
-        dialyse: 'dialyse.html',
-        taxi: 'taxi.html',
-        agenda: 'agenda.html',
-        instellingen: 'instellingen.html'
-      };
-
-      const defaultConfig = {
-        vochtLimiet: 1000,
-        droogGewicht: 109.0,
-        dialyseKant: 1,
-        dialyseBed: 2,
-        vochtTegels: [
-          { produkt: 'Koffie', ml: 125 },
-          { produkt: 'Thee', ml: 150 },
-          { produkt: 'Water', ml: 200 },
-          { produkt: 'Ranja', ml: 150 }
-        ],
-        mlTegels: [50, 100, 125, 150, 200, 250, 300, 500],
-        taxiBedrijven: ['Comtax', 'Bluecab', 'Prive']
-      };
-
-      function p2(n) { return n < 10 ? '0' + n : String(n); }
-
-      function todayStr() {
-        const d = new Date();
-        return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-      }
-
-      function nowTimeStr() {
-        const d = new Date();
-        return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-      }
-
-      function nowDateTimeLocalStr() {
-        return `${todayStr()}T${nowTimeStr()}`;
-      }
-
-      function esc(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      let toastTimer = null;
-      function showToast(msg, type = 'ok') {
-        const el = document.getElementById('lwToast');
-        el.textContent = msg;
-        el.className = 'lw-toast' + (type === 'error' ? ' error' : '');
-        el.style.display = 'block';
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
-      }
-
-      function updateVochtHeader(used, max) {
-        const pill = document.getElementById('headerVochtPill');
-        if (!pill) return;
-        const u = Number(used) || 0;
-        const m = Number(max) || 1000;
-        pill.textContent = `💧 ${u} / ${m} ml`;
-        if (u > m) {
-          pill.style.borderColor = 'var(--red)';
-          pill.style.color = 'var(--red)';
-        } else if (u >= m * 0.8) {
-          pill.style.borderColor = 'var(--orange)';
-          pill.style.color = 'var(--orange)';
-        } else {
-          pill.style.borderColor = 'var(--border)';
-          pill.style.color = 'var(--accent-2)';
-        }
-      }
-
-      window.LWDB = {
-        async getOnce(path) {
-          const clean = String(path || '').replace(/^\/+|\/+$/g, '');
-          const r = await fetch(`${DB_BASE}/${clean}.json`);
-          if (!r.ok) return null;
-          return await r.json();
-        },
-        async set(path, data) {
-          const clean = String(path || '').replace(/^\/+|\/+$/g, '');
-          const r = await fetch(`${DB_BASE}/${clean}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
+      if (showEigen) {
+        eigenItems.forEach(item => {
+          if (!item.datum || item.datum < rangeStartStr || item.datum > rangeEndStr) return;
+          events.push({
+            id: item.id,
+            source: 'eigen',
+            datum: item.datum,
+            startTijd: item.heleDag ? '00:00' : (item.startTijd || '09:00'),
+            eindTijd: item.heleDag ? '23:59' : (item.eindTijd || ''),
+            heleDag: !!item.heleDag,
+            titel: item.titel,
+            kleur: item.kleur || '#1a73e8',
+            badge: 'Agenda',
+            details: [item.locatie ? `📍 ${item.locatie}` : '', item.notitie || ''].filter(Boolean).join(' • '),
+            raw: item
           });
-          if (!r.ok) throw new Error('Firebase schrijven mislukt');
-          return await r.json();
-        }
-      };
-
-      window.LWApp = {
-        defaultConfig,
-        todayStr,
-        nowTimeStr,
-        nowDateTimeLocalStr,
-        esc,
-        showToast,
-        updateVochtHeader,
-        async getConfig() {
-          const remote = (await window.LWDB.getOnce('config')) || {};
-          return Object.assign({}, defaultConfig, remote, {
-            vochtTegels: Array.isArray(remote.vochtTegels) ? remote.vochtTegels : defaultConfig.vochtTegels.slice(),
-            mlTegels: Array.isArray(remote.mlTegels) ? remote.mlTegels : defaultConfig.mlTegels.slice(),
-            taxiBedrijven: Array.isArray(remote.taxiBedrijven) ? remote.taxiBedrijven : defaultConfig.taxiBedrijven.slice()
-          });
-        },
-        async saveConfig(nextCfg) {
-          await window.LWDB.set('config', nextCfg);
-        }
-      };
-
-      function executeFragmentScripts(container) {
-        const scripts = Array.from(container.querySelectorAll('script'));
-        scripts.forEach(oldScript => {
-          const newScript = document.createElement('script');
-          if (oldScript.src) {
-            newScript.src = oldScript.src;
-          } else {
-            newScript.textContent = oldScript.textContent;
-          }
-          oldScript.parentNode.replaceChild(newScript, oldScript);
         });
       }
 
-      window.loadPage = async function(pageKey) {
-        const key = PAGES[pageKey] ? pageKey : 'vocht';
-        const file = PAGES[key];
+      if (showDialyse) {
+        dialyseSessies.forEach(s => {
+          const dStr = (s.start || s.afspraak || '').slice(0, 10);
+          if (!dStr || dStr < rangeStartStr || dStr > rangeEndStr) return;
+          const stTime = (s.start || s.afspraak || '').slice(11, 16) || '08:00';
+          const stopTime = (s.stop || '').slice(11, 16);
+          events.push({
+            id: 'dia_' + (s.id || dStr + stTime),
+            source: 'dialyse',
+            datum: dStr,
+            startTijd: stTime,
+            eindTijd: stopTime,
+            heleDag: false,
+            titel: `🏥 Dialyse (${s.typeSess || 'Dag'})`,
+            kleur: '#d93025',
+            badge: 'Dialyse',
+            details: [
+              stopTime ? `Tot ${stopTime}` : '',
+              s.kant ? `Kant ${s.kant}` : '',
+              s.bed ? `Bed ${s.bed}` : '',
+              s.ufAdvies ? `UF advies ${s.ufAdvies} L` : '',
+              s.verpleging ? `Verpl: ${s.verpleging}` : ''
+            ].filter(Boolean).join(' • '),
+            raw: s
+          });
+        });
+      }
 
-        document.querySelectorAll('#mainNav .nav-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-page') === key);
+      if (showTaxi) {
+        taxiRitten.forEach((r, idx) => {
+          const base = r.start || r.afspraak || '';
+          const dStr = base.slice(0, 10);
+          if (!dStr || dStr < rangeStartStr || dStr > rangeEndStr) return;
+          const tStr = base.slice(11, 16) || '08:00';
+          const stopStr = (r.stop || '').slice(11, 16);
+          events.push({
+            id: 'taxi_' + idx,
+            source: 'taxi',
+            datum: dStr,
+            startTijd: tStr,
+            eindTijd: stopStr,
+            heleDag: false,
+            titel: `🚕 ${r.bedrijf || 'Taxi'}: ${r.route || r.naar || 'Rit'}`,
+            kleur: '#e37400',
+            badge: 'Taxi',
+            details: [
+              r.status ? `Status: ${r.status}` : '',
+              r.chauffeur ? `Chauffeur: ${r.chauffeur}` : '',
+              r.gpsAdres ? `GPS: ${r.gpsAdres}` : '',
+              r.opmerking || ''
+            ].filter(Boolean).join(' • '),
+            raw: r
+          });
+        });
+      }
+
+      if (showMed) {
+        medIngesliktList
+          .filter(m => m && m.ingenomen === true && m.datum && m.datum >= rangeStartStr && m.datum <= rangeEndStr)
+          .forEach((m, i) => {
+            const tijd = (m.tijd && /^\d{2}:\d{2}$/.test(m.tijd)) ? m.tijd : '08:00';
+            events.push({
+              id: `med_ok_${m.datum}_${i}`,
+              source: 'medicatie',
+              datum: m.datum,
+              startTijd: tijd,
+              eindTijd: '',
+              heleDag: false,
+              titel: `✅💊 ${m.naam || 'Medicijn'}`,
+              kleur: '#1e8e3e',
+              badge: 'Medicatie (Ingeslikt)',
+              details: [
+                m.blok ? `Blok: ${m.blok}` : '',
+                m.inname || m.sterkte || '',
+                m.tijd ? `Ingeslikt om ${m.tijd}` : ''
+              ].filter(Boolean).join(' • '),
+              raw: m
+            });
+          });
+      }
+
+      if (showMet) {
+        bdLogs.forEach((m, idx) => {
+          if (!m.datum || m.datum < rangeStartStr || m.datum > rangeEndStr) return;
+          events.push({
+            id: 'bd_' + idx,
+            source: 'meting',
+            datum: m.datum,
+            startTijd: m.tijd || '08:00',
+            eindTijd: '',
+            heleDag: false,
+            titel: `❤️ ${m.boven}/${m.onder} • ${m.hartslag}`,
+            kleur: '#9334e6',
+            badge: 'Bloeddruk',
+            details: m.opmerking || 'Bloeddrukmeting',
+            raw: m
+          });
         });
 
-        const container = document.getElementById('pageContainer');
-        container.innerHTML = '<div class="overview-card">Laden...</div>';
+        const vochtByDay = {};
+        vochtLogs.forEach(v => {
+          if (!v.datum || v.datum < rangeStartStr || v.datum > rangeEndStr) return;
+          vochtByDay[v.datum] = (vochtByDay[v.datum] || 0) + (Number(v.ml) || 0);
+        });
+        Object.entries(vochtByDay).forEach(([dStr, ml]) => {
+          events.push({
+            id: 'vocht_' + dStr,
+            source: 'meting',
+            datum: dStr,
+            startTijd: '21:00',
+            eindTijd: '',
+            heleDag: true,
+            titel: `💧 Vocht totaal: ${ml} ml`,
+            kleur: '#0284c7',
+            badge: 'Vocht',
+            details: `Dagtotaal vochtinname: ${ml} ml`,
+            raw: { datum: dStr, ml }
+          });
+        });
+      }
 
-        try {
-          const resp = await fetch(file + '?v=' + Date.now(), { cache: 'no-store' });
-          if (!resp.ok) throw new Error('Kan ' + file + ' niet laden');
-          const html = await resp.text();
-          container.innerHTML = html;
-          executeFragmentScripts(container);
-        } catch (err) {
-          container.innerHTML = `<div class="overview-card">Fout bij laden van <strong>${esc(file)}</strong>: ${esc(err.message)}</div>`;
-        }
-      };
+      return events.sort((a, b) => (a.datum + ' ' + a.startTijd).localeCompare(b.datum + ' ' + b.startTijd));
+    }
 
-      (async function boot() {
-        try {
-          applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
-          applyDeviceMode(localStorage.getItem(DEVICE_KEY) || 'auto');
-        } catch (e) {
-          applyTheme('dark');
-          applyDeviceMode('auto');
-        }
-        try {
-          const [cfg, vochtLogs] = await Promise.all([
-            window.LWApp.getConfig(),
-            window.LWDB.getOnce('vocht/logs')
-          ]);
-          const today = todayStr();
-          const used = (Array.isArray(vochtLogs) ? vochtLogs : [])
-            .filter(l => l.datum === today)
-            .reduce((s, l) => s + (Number(l.ml) || 0), 0);
-          updateVochtHeader(used, cfg.vochtLimiet);
-        } catch (e) {}
-        await window.loadPage('vocht');
-      })();
+    window.__agSetView = function(view) {
+      currentView = view;
+      ['Month', 'Week', 'Day', 'List'].forEach(v => {
+        document.getElementById('agViewBtn' + v).classList.toggle('active', v.toLowerCase() === view);
+      });
+      window.__agRender();
+    };
+
+    window.__agGoToday = function() {
+      cursorDateStr = window.LWApp.todayStr();
+      window.__agRender();
+    };
+
+    window.__agStep = function(dir) {
+      const d = parseLocalDate(cursorDateStr);
+      if (currentView === 'month') {
+        d.setMonth(d.getMonth() + dir);
+      } else if (currentView === 'week' || currentView === 'list') {
+        d.setDate(d.getDate() + dir * 7);
+      } else {
+        d.setDate(d.getDate() + dir);
+      }
+      cursorDateStr = fmtDate(d);
+      window.__agRender();
+    };
+
+    window.__agToggleAllDay = function() {
+      const isAll = document.getElementById('agHeleDag').value === '1';
+      document.getElementById('agTijdWrap').style.opacity = isAll ? '0.45' : '1';
+    };
+
+    window.__agToggleRepeatEnd = function() {
+      const h = document.getElementById('agHerhaling').value;
+      const w = document.getElementById('agRepeatEndWrap');
+      const e = document.getElementById('agEinddatum');
+      w.style.opacity = h === 'Geen' ? '0.5' : '1';
+      e.required = h !== 'Geen';
+      if (h !== 'Geen' && !e.value) {
+        const base = document.getElementById('agDatum').value || cursorDateStr;
+        e.value = addDays(base, 28);
+      }
+    };
+
+    window.__agOpenNewModal = function(presetDate = null, presetHour = null) {
+      document.getElementById('agReadonlyBox').style.display = 'none';
+      document.getElementById('agForm').style.display = 'block';
+      document.getElementById('agEditId').value = '';
+      document.getElementById('agModalTitle').textContent = '📅 Nieuwe afspraak toevoegen';
+      document.getElementById('agSaveBtn').textContent = '💾 Opslaan in Agenda';
+      document.getElementById('agDelBtn').style.display = 'none';
+      document.getElementById('agForm').reset();
+
+      document.getElementById('agDatum').value = presetDate || cursorDateStr || window.LWApp.todayStr();
+      const startH = presetHour !== null ? pad2(presetHour) + ':00' : '09:00';
+      const endH = presetHour !== null ? pad2(Math.min(23, presetHour + 1)) + ':00' : '10:00';
+      document.getElementById('agStartTijd').value = startH;
+      document.getElementById('agEindTijd').value = endH;
+      document.getElementById('agHeleDag').value = '0';
+      document.getElementById('agHerhaling').value = 'Geen';
+      window.__agToggleAllDay();
+      window.__agToggleRepeatEnd();
+      document.getElementById('agModalBackdrop').style.display = 'flex';
+    };
+
+    window.__agOpenEventDetail = function(evJsonEncoded) {
+      const ev = JSON.parse(decodeURIComponent(evJsonEncoded));
+      document.getElementById('agModalBackdrop').style.display = 'flex';
+
+      if (ev.source === 'eigen' && ev.raw) {
+        const it = ev.raw;
+        document.getElementById('agReadonlyBox').style.display = 'none';
+        document.getElementById('agForm').style.display = 'block';
+        document.getElementById('agModalTitle').textContent = '✏️ Eigen afspraak bewerken';
+        document.getElementById('agEditId').value = it.id;
+        document.getElementById('agTitel').value = it.titel || '';
+        document.getElementById('agKleur').value = it.kleur || '#1a73e8';
+        document.getElementById('agHeleDag').value = it.heleDag ? '1' : '0';
+        document.getElementById('agDatum').value = it.datum || cursorDateStr;
+        document.getElementById('agStartTijd').value = it.startTijd || '09:00';
+        document.getElementById('agEindTijd').value = it.eindTijd || '10:00';
+        document.getElementById('agHerhaling').value = it.herhaling || 'Geen';
+        document.getElementById('agEinddatum').value = it.einddatum || '';
+        document.getElementById('agLocatie').value = it.locatie || '';
+        document.getElementById('agNotitie').value = it.notitie || '';
+        document.getElementById('agSaveBtn').textContent = '💾 Wijziging Opslaan';
+        document.getElementById('agDelBtn').style.display = 'inline-block';
+        window.__agToggleAllDay();
+        window.__agToggleRepeatEnd();
+        return;
+      }
+
+      document.getElementById('agForm').style.display = 'none';
+      const ro = document.getElementById('agReadonlyBox');
+      ro.style.display = 'block';
+      document.getElementById('agModalTitle').textContent = `${ev.badge} — Details`;
+      ro.innerHTML = `
+        <div class="overview-card" style="border-left:4px solid ${ev.kleur};">
+          <div class="overview-head">
+            <span>${window.LWApp.esc(ev.datum)} • ${ev.heleDag ? 'Hele dag' : window.LWApp.esc(ev.startTijd + (ev.eindTijd ? ' - ' + ev.eindTijd : ''))}</span>
+            <span>${window.LWApp.esc(ev.badge)}</span>
+          </div>
+          <div class="overview-main">${window.LWApp.esc(ev.titel)}</div>
+          <div class="overview-sub">${window.LWApp.esc(ev.details || '')}</div>
+        </div>
+      `;
+    };
+
+    window.__agCloseModal = function() {
+      document.getElementById('agModalBackdrop').style.display = 'none';
+    };
+
+    window.__agDeleteCurrent = async function() {
+      const id = document.getElementById('agEditId').value;
+      if (!id || !confirm('Deze agenda-afspraak verwijderen?')) return;
+      eigenItems = eigenItems.filter(x => x.id !== id);
+      await window.LWDB.set(DB_AGENDA_PATH, eigenItems);
+      window.__agCloseModal();
+      window.__agRender();
+      window.LWApp.showToast('Afspraak verwijderd.');
+    };
+
+    document.getElementById('agForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('agEditId').value;
+      const baseDatum = document.getElementById('agDatum').value;
+      const herh = document.getElementById('agHerhaling').value;
+      const eind = document.getElementById('agEinddatum').value;
+
+      const buildObj = (id, datumStr) => ({
+        id,
+        titel: document.getElementById('agTitel').value.trim(),
+        kleur: document.getElementById('agKleur').value,
+        heleDag: document.getElementById('agHeleDag').value === '1',
+        datum: datumStr,
+        startTijd: document.getElementById('agStartTijd').value || '09:00',
+        eindTijd: document.getElementById('agEindTijd').value || '',
+        herhaling: herh,
+        einddatum: eind,
+        locatie: document.getElementById('agLocatie').value.trim(),
+        notitie: document.getElementById('agNotitie').value.trim()
+      });
+
+      let count = 1;
+      if (editId) {
+        const idx = eigenItems.findIndex(x => x.id === editId);
+        if (idx >= 0) eigenItems[idx] = buildObj(editId, baseDatum);
+      } else {
+        const dates = buildRepeatDates(baseDatum, herh, eind);
+        count = dates.length;
+        dates.forEach((dStr, i) => {
+          eigenItems.unshift(buildObj('ag_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), dStr));
+        });
+      }
+
+      await window.LWDB.set(DB_AGENDA_PATH, eigenItems);
+      window.__agCloseModal();
+      window.__agRender();
+      window.LWApp.showToast(count > 1 ? `${count} agenda-afspraken opgeslagen.` : 'Afspraak opgeslagen in Agenda.');
+    });
+
+    function renderMonthView() {
+      const cur = parseLocalDate(cursorDateStr);
+      const year = cur.getFullYear();
+      const month = cur.getMonth();
+      document.getElementById('agHeaderLabel').textContent = `${MAAND_NAMEN[month]} ${year}`;
+
+      const firstOfMonth = new Date(year, month, 1, 12, 0, 0);
+      const startDay = firstOfMonth.getDay() === 0 ? 6 : firstOfMonth.getDay() - 1;
+      const gridStart = new Date(year, month, 1 - startDay, 12, 0, 0);
+
+      const cells = [];
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(gridStart.getTime());
+        d.setDate(gridStart.getDate() + i);
+        cells.push(d);
+      }
+
+      const rangeStart = fmtDate(cells[0]);
+      const rangeEnd = fmtDate(cells[cells.length - 1]);
+      const events = getUnifiedEvents(rangeStart, rangeEnd);
+      const byDate = {};
+      events.forEach(ev => {
+        byDate[ev.datum] = byDate[ev.datum] || [];
+        byDate[ev.datum].push(ev);
+      });
+
+      const today = window.LWApp.todayStr();
+      const headHtml = `<div class="gcal-month-head">${DAG_KORT.map(d => `<div>${d}</div>`).join('')}</div>`;
+      const gridHtml = `<div class="gcal-month-grid">${cells.map(d => {
+        const dStr = fmtDate(d);
+        const isOther = d.getMonth() !== month;
+        const isToday = dStr === today;
+        const list = byDate[dStr] || [];
+        const chips = list.slice(0, 3).map(ev => {
+          const enc = encodeURIComponent(JSON.stringify(ev));
+          const prefix = ev.heleDag ? '' : ev.startTijd + ' ';
+          return `<div class="gcal-ev-chip" style="background:${ev.kleur};" onclick="event.stopPropagation(); window.__agOpenEventDetail('${enc}')">${window.LWApp.esc(prefix + ev.titel)}</div>`;
+        }).join('');
+        const more = list.length > 3 ? `<div style="font-size:9px; color:#3b82f6; font-weight:700;">+${list.length - 3}</div>` : '';
+
+        return `
+          <div class="gcal-day-cell ${isOther ? 'other-month' : ''}" onclick="window.__agOpenNewModal('${dStr}', 9)">
+            <div class="gcal-day-num-row">
+              <span class="gcal-day-num ${isToday ? 'today' : ''}">${d.getDate()}</span>
+            </div>
+            ${chips}
+            ${more}
+          </div>
+        `;
+      }).join('')}</div>`;
+
+      document.getElementById('agBody').innerHTML = headHtml + gridHtml;
+    }
+
+    function renderTimeGrid(daysList) {
+      const rangeStart = daysList[0];
+      const rangeEnd = daysList[daysList.length - 1];
+      const events = getUnifiedEvents(rangeStart, rangeEnd);
+      const today = window.LWApp.todayStr();
+
+      if (daysList.length === 1) {
+        const d = parseLocalDate(daysList[0]);
+        document.getElementById('agHeaderLabel').textContent = `${d.getDate()} ${MAAND_NAMEN[d.getMonth()]} ${d.getFullYear()}`;
+      } else {
+        const d1 = parseLocalDate(rangeStart);
+        const d2 = parseLocalDate(rangeEnd);
+        document.getElementById('agHeaderLabel').textContent = `${d1.getDate()} ${MAAND_NAMEN[d1.getMonth()].slice(0,3)} – ${d2.getDate()} ${MAAND_NAMEN[d2.getMonth()].slice(0,3)}`;
+      }
+
+      const cols = `42px repeat(${daysList.length}, minmax(0, 1fr))`;
+      let html = `<div class="gcal-week-wrap"><div class="gcal-week-grid" style="grid-template-columns:${cols};">`;
+      html += `<div class="gcal-wk-hdr">Tijd</div>`;
+      daysList.forEach((dStr, idx) => {
+        const d = parseLocalDate(dStr);
+        const isToday = dStr === today;
+        const lbl = daysList.length === 1 ? `${d.getDate()}-${d.getMonth()+1}` : `${DAG_KORT[idx]} ${d.getDate()}`;
+        html += `<div class="gcal-wk-hdr" style="${isToday ? 'color:#3b82f6;' : ''}">${lbl}</div>`;
+      });
+
+      for (let h = 6; h <= 22; h++) {
+        html += `<div class="gcal-time-lbl">${pad2(h)}:00</div>`;
+        daysList.forEach(dStr => {
+          const slotEvents = events.filter(ev => {
+            if (ev.datum !== dStr) return false;
+            if (ev.heleDag) return h === 6;
+            const evH = parseInt((ev.startTijd || '09:00').slice(0, 2), 10);
+            return evH === h || (evH < 6 && h === 6) || (evH > 22 && h === 22);
+          });
+          const evHtml = slotEvents.map(ev => {
+            const enc = encodeURIComponent(JSON.stringify(ev));
+            return `<div class="gcal-ev-chip" style="background:${ev.kleur}; margin-bottom:2px;" onclick="event.stopPropagation(); window.__agOpenEventDetail('${enc}')">${window.LWApp.esc((ev.heleDag ? '' : ev.startTijd + ' ') + ev.titel)}</div>`;
+          }).join('');
+          html += `<div class="gcal-slot-cell" onclick="window.__agOpenNewModal('${dStr}', ${h})">${evHtml}</div>`;
+        });
+      }
+
+      html += `</div></div>`;
+      document.getElementById('agBody').innerHTML = html;
+    }
+
+    function renderPlanningList() {
+      const startStr = cursorDateStr;
+      const endStr = addDays(cursorDateStr, 13);
+      const d1 = parseLocalDate(startStr);
+      const d2 = parseLocalDate(endStr);
+      document.getElementById('agHeaderLabel').textContent = `Planning: ${d1.getDate()} ${MAAND_NAMEN[d1.getMonth()].slice(0,3)} – ${d2.getDate()} ${MAAND_NAMEN[d2.getMonth()].slice(0,3)}`;
+
+      const events = getUnifiedEvents(startStr, endStr);
+      if (!events.length) {
+        document.getElementById('agBody').innerHTML = `<div class="gcal-agenda-list"><div class="overview-card">Geen afspraken in de komende 14 dagen.</div></div>`;
+        return;
+      }
+
+      document.getElementById('agBody').innerHTML = `<div class="gcal-agenda-list">${events.map(ev => {
+        const enc = encodeURIComponent(JSON.stringify(ev));
+        const d = parseLocalDate(ev.datum);
+        return `
+          <div class="gcal-agenda-row" style="border-left:4px solid ${ev.kleur}; cursor:pointer;" onclick="window.__agOpenEventDetail('${enc}')">
+            <div>
+              <div style="font-size:12px; font-weight:800; color:var(--text);">${d.getDate()} ${MAAND_NAMEN[d.getMonth()].slice(0,3)}</div>
+              <div style="font-size:11px; color:var(--muted);">${ev.heleDag ? 'Hele dag' : window.LWApp.esc(ev.startTijd + (ev.eindTijd ? ' - ' + ev.eindTijd : ''))}</div>
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:800; color:var(--text);">${window.LWApp.esc(ev.titel)}</div>
+              ${ev.details ? `<div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${window.LWApp.esc(ev.details)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}</div>`;
+    }
+
+    window.__agRender = function() {
+      document.getElementById('agLogoDay').textContent = String(new Date().getDate());
+      if (currentView === 'month') renderMonthView();
+      else if (currentView === 'week') renderTimeGrid(Array.from({ length: 7 }, (_, i) => addDays(startOfWeekMonday(cursorDateStr), i)));
+      else if (currentView === 'day') renderTimeGrid([cursorDateStr]);
+      else renderPlanningList();
+    };
+
+    window.__agReloadAll = async function() {
+      const today = window.LWApp.todayStr();
+      const [ag, dia, tax, medToday, medArch, bd, vocht] = await Promise.all([
+        window.LWDB.getOnce(DB_AGENDA_PATH),
+        window.LWDB.getOnce('dialyse/sessies'),
+        window.LWDB.getOnce('taxi/ritten'),
+        window.LWDB.getOnce(`medicatie/daglijst/${today}`),
+        window.LWDB.getOnce('medicatie/archief'),
+        window.LWDB.getOnce('bloeddruk/logs'),
+        window.LWDB.getOnce('vocht/logs')
+      ]);
+
+      eigenItems = Array.isArray(ag) ? ag : [];
+      dialyseSessies = Array.isArray(dia) ? dia : [];
+      taxiRitten = Array.isArray(tax) ? tax : [];
+      bdLogs = Array.isArray(bd) ? bd : [];
+      vochtLogs = Array.isArray(vocht) ? vocht : [];
+
+      const taken = [];
+      if (medToday && Array.isArray(medToday.items)) {
+        medToday.items.forEach(it => {
+          if (it && it.ingenomen === true) {
+            taken.push(Object.assign({}, it, { datum: medToday.datum || today }));
+          }
+        });
+      }
+      if (Array.isArray(medArch)) {
+        medArch.forEach(arch => {
+          if (arch && arch.datum && Array.isArray(arch.items)) {
+            arch.items.forEach(it => {
+              if (it && it.ingenomen === true) {
+                taken.push(Object.assign({}, it, { datum: arch.datum }));
+              }
+            });
+          }
+        });
+      }
+      medIngesliktList = taken;
+
+      window.__agRender();
+    };
+
+    (async function initAgenda() {
+      await window.__agReloadAll();
     })();
-  </script>
-</body>
-</html>
+  })();
+</script>
