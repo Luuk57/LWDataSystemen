@@ -34,6 +34,17 @@
 </div>
 
 <div id="bdViewOverzicht" style="display:none;">
+  <div class="settings-box">
+    <div class="quick-label"><span>Periode (2 datums)</span></div>
+    <div class="form-row" style="margin-bottom:8px;">
+      <div><label>Van datum</label><input type="date" id="bdVanDatum" onchange="window.__bdRenderLogs()"></div>
+      <div><label>Tot datum</label><input type="date" id="bdTotDatum" onchange="window.__bdRenderLogs()"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div class="overview-sub" id="bdPeriodeSamenvatting" style="margin:0;">0 metingen</div>
+      <button type="button" class="add-btn" onclick="window.__bdExportMedicalPdf()">🩺 Prof Medical PDF</button>
+    </div>
+  </div>
   <div id="bdLogsList"></div>
 </div>
 
@@ -48,6 +59,37 @@
   (function() {
     let logs = [];
 
+    function dateOffsetStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const p = n => (n < 10 ? '0' + n : n);
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    function ensureDateRangeInputs() {
+      const vanEl = document.getElementById('bdVanDatum');
+      const totEl = document.getElementById('bdTotDatum');
+      if (!vanEl.value) vanEl.value = dateOffsetStr(-13);
+      if (!totEl.value) totEl.value = window.LWApp.todayStr();
+    }
+
+    function getFilteredLogs() {
+      ensureDateRangeInputs();
+      let van = document.getElementById('bdVanDatum').value;
+      let tot = document.getElementById('bdTotDatum').value;
+      if (van && tot && van > tot) {
+        const tmp = van;
+        van = tot;
+        tot = tmp;
+      }
+      return logs.filter(m => {
+        if (!m.datum) return false;
+        if (van && m.datum < van) return false;
+        if (tot && m.datum > tot) return false;
+        return true;
+      });
+    }
+
     window.__bdSetNow = function() {
       document.getElementById('bdDatum').value = window.LWApp.todayStr();
       document.getElementById('bdTijd').value = window.LWApp.nowTimeStr();
@@ -58,28 +100,46 @@
         document.getElementById('bdSub' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
         document.getElementById('bdView' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
       });
-      if (tab === 'overzicht') renderLogs();
+      if (tab === 'overzicht') window.__bdRenderLogs();
       if (tab === 'grafiek') drawChart();
     };
 
-    function renderLogs() {
+    window.__bdRenderLogs = function() {
+      const filtered = getFilteredLogs();
       const box = document.getElementById('bdLogsList');
-      if (!logs.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen metingen opgeslagen.</div>';
+      const sam = document.getElementById('bdPeriodeSamenvatting');
+
+      if (sam) {
+        if (!filtered.length) {
+          sam.textContent = '0 metingen in gekozen periode';
+        } else {
+          const avgSys = Math.round(filtered.reduce((s, m) => s + (Number(m.boven) || 0), 0) / filtered.length);
+          const avgDia = Math.round(filtered.reduce((s, m) => s + (Number(m.onder) || 0), 0) / filtered.length);
+          const avgHr = Math.round(filtered.reduce((s, m) => s + (Number(m.hartslag) || 0), 0) / filtered.length);
+          sam.textContent = `${filtered.length} meting(en) • Gem. ${avgSys}/${avgDia} mmHg • ❤️ ${avgHr}`;
+        }
+      }
+
+      if (!filtered.length) {
+        box.innerHTML = '<div class="overview-card">Geen metingen gevonden tussen deze twee datums.</div>';
         return;
       }
-      box.innerHTML = logs.map((m, idx) => `
-        <div class="overview-card">
-          <div class="overview-head"><span>${window.LWApp.esc(m.datum)} • ${window.LWApp.esc(m.tijd)}</span><span>${m.boven}/${m.onder}</span></div>
-          <div class="overview-main">${m.boven}/${m.onder} mmHg • ❤️ ${m.hartslag}</div>
-          ${m.opmerking ? `<div class="overview-sub">${window.LWApp.esc(m.opmerking)}</div>` : ''}
-          <div class="card-actions-bar">
-            <button type="button" class="edit-pill" onclick="window.__bdEdit(${idx})">✏️ Bewerken</button>
-            <button type="button" class="del-pill" onclick="window.__bdDel(${idx})">🗑️ Delete</button>
+
+      box.innerHTML = filtered.map((m) => {
+        const idx = logs.indexOf(m);
+        return `
+          <div class="overview-card">
+            <div class="overview-head"><span>${window.LWApp.esc(m.datum)} • ${window.LWApp.esc(m.tijd)}</span><span>${m.boven}/${m.onder}</span></div>
+            <div class="overview-main">${m.boven}/${m.onder} mmHg • ❤️ ${m.hartslag}</div>
+            ${m.opmerking ? `<div class="overview-sub">${window.LWApp.esc(m.opmerking)}</div>` : ''}
+            <div class="card-actions-bar">
+              <button type="button" class="edit-pill" onclick="window.__bdEdit(${idx})">✏️ Bewerken</button>
+              <button type="button" class="del-pill" onclick="window.__bdDel(${idx})">🗑️ Delete</button>
+            </div>
           </div>
-        </div>
-      `).join('');
-    }
+        `;
+      }).join('');
+    };
 
     window.__bdEdit = function(idx) {
       const m = logs[idx];
@@ -104,10 +164,10 @@
     };
 
     window.__bdDel = async function(idx) {
-      if (!confirm('Deze meting verwijderen?')) return;
+      if (idx < 0 || !confirm('Deze meting verwijderen?')) return;
       logs.splice(idx, 1);
       await window.LWDB.set('bloeddruk/logs', logs);
-      renderLogs();
+      window.__bdRenderLogs();
       window.LWApp.showToast('Meting verwijderd.');
     };
 
@@ -139,6 +199,155 @@
       drawLine('hartslag', '#4ade80');
     }
 
+    window.__bdExportMedicalPdf = function() {
+      ensureDateRangeInputs();
+      let van = document.getElementById('bdVanDatum').value;
+      let tot = document.getElementById('bdTotDatum').value;
+      if (van && tot && van > tot) {
+        const tmp = van;
+        van = tot;
+        tot = tmp;
+      }
+      const filtered = getFilteredLogs();
+      const count = filtered.length;
+      const avgSys = count ? Math.round(filtered.reduce((s, m) => s + (Number(m.boven) || 0), 0) / count) : 0;
+      const avgDia = count ? Math.round(filtered.reduce((s, m) => s + (Number(m.onder) || 0), 0) / count) : 0;
+      const avgHr = count ? Math.round(filtered.reduce((s, m) => s + (Number(m.hartslag) || 0), 0) / count) : 0;
+      const maxSys = count ? Math.max(...filtered.map(m => Number(m.boven) || 0)) : 0;
+      const minSys = count ? Math.min(...filtered.map(m => Number(m.boven) || 0)) : 0;
+      const gegenereerd = `${window.LWApp.todayStr()} ${window.LWApp.nowTimeStr()}`;
+
+      const rowsHtml = filtered.map(m => {
+        const sys = Number(m.boven) || 0;
+        const dia = Number(m.onder) || 0;
+        const hr = Number(m.hartslag) || 0;
+        let beoordeling = 'Normaal / Stabiel';
+        let badgeColor = '#166534';
+        let badgeBg = '#dcfce7';
+        if (sys >= 160 || dia >= 100 || sys < 90 || dia < 55) {
+          beoordeling = 'Afwijkend / Let op';
+          badgeColor = '#991b1b';
+          badgeBg = '#fee2e2';
+        } else if (sys >= 140 || dia >= 90) {
+          beoordeling = 'Verhoogd';
+          badgeColor = '#92400e';
+          badgeBg = '#fef3c7';
+        }
+        return `
+          <tr>
+            <td>${window.LWApp.esc(m.datum || '')}</td>
+            <td>${window.LWApp.esc(m.tijd || '')}</td>
+            <td style="text-align:right;font-weight:700;">${sys}</td>
+            <td style="text-align:right;font-weight:700;">${dia}</td>
+            <td style="text-align:right;font-weight:700;">${hr} /min</td>
+            <td><span style="display:inline-block;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;background:${badgeBg};color:${badgeColor};">${beoordeling}</span></td>
+            <td>${window.LWApp.esc(m.opmerking || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        window.LWApp.showToast('Pop-up geblokkeerd. Sta pop-ups toe voor PDF-export.', 'error');
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Medisch Overzicht Bloeddruk &amp; Hartslag</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; font-size: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { font-size: 17px; font-weight: 800; color: #0f766e; letter-spacing: 0.3px; }
+    .subtitle { font-size: 12px; color: #334155; margin-top: 2px; }
+    .meta { text-align: right; font-size: 11px; color: #475569; line-height: 1.45; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 10px; background: #f8fafc; }
+    .kpi-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+    .kpi-sub { font-size: 10.5px; color: #475569; margin-top: 2px; }
+    h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #0f172a; margin: 12px 0 6px 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 11px; }
+    th { background: #f1f5f9; text-align: left; font-weight: 700; color: #1e293b; }
+    .note-box { border-left: 3px solid #0f766e; background: #f8fafc; padding: 8px 10px; font-size: 11px; color: #334155; }
+    .print-bar { margin-bottom: 12px; }
+    .print-btn { background: #0f766e; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    @media print { .print-bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Opslaan als PDF / Afdrukken</button>
+  </div>
+  <div class="header">
+    <div>
+      <div class="brand">MEDISCH MEETRAPPORT — BLOEDDRUK &amp; HARTSLAG</div>
+      <div class="subtitle">Patiënt / Systeem: <strong>L. Wagt Data</strong></div>
+      <div class="subtitle">Periode: <strong>${window.LWApp.esc(van)}</strong> t/m <strong>${window.LWApp.esc(tot)}</strong></div>
+    </div>
+    <div class="meta">
+      <div><strong>Documenttype:</strong> Klinisch meetoverzicht</div>
+      <div><strong>Gegenereerd:</strong> ${window.LWApp.esc(gegenereerd)}</div>
+      <div><strong>Aantal metingen:</strong> ${count}</div>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-lbl">Gem. Bloeddruk</div>
+      <div class="kpi-val">${count ? `${avgSys}/${avgDia}` : '-'}</div>
+      <div class="kpi-sub">mmHg (systolisch/diastolisch)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Gem. Hartslag</div>
+      <div class="kpi-val">${count ? `${avgHr}` : '-'}</div>
+      <div class="kpi-sub">slagen per minuut (/min)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Bovendruk Bereik</div>
+      <div class="kpi-val">${count ? `${minSys}–${maxSys}` : '-'}</div>
+      <div class="kpi-sub">laagste – hoogste mmHg</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Metingen</div>
+      <div class="kpi-val">${count}</div>
+      <div class="kpi-sub">binnen geselecteerde periode</div>
+    </div>
+  </div>
+
+  <h2>Meetwaardenoverzicht</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Datum</th>
+        <th>Tijd</th>
+        <th style="text-align:right;">Boven (mmHg)</th>
+        <th style="text-align:right;">Onder (mmHg)</th>
+        <th style="text-align:right;">Hartslag</th>
+        <th>Indicatie</th>
+        <th>Opmerking / Context</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml || '<tr><td colspan="7">Geen metingen binnen het gekozen datumbereik.</td></tr>'}
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <strong>Toelichting:</strong> Overzicht gegenereerd vanuit eigen registraties voor bespreking met arts of dialyseteam. Meetwaarden altijd in samenhang met klachten, medicatie en dialysefase beoordelen.
+  </div>
+</body>
+</html>`);
+      win.document.close();
+      setTimeout(() => {
+        try { win.focus(); win.print(); } catch (e) {}
+      }, 250);
+    };
+
     document.getElementById('bdForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const item = {
@@ -155,11 +364,14 @@
       logs.sort((a, b) => (b.datum + ' ' + b.tijd).localeCompare(a.datum + ' ' + a.tijd));
       await window.LWDB.set('bloeddruk/logs', logs);
       window.__bdCancelEdit();
+      if (document.getElementById('bdViewOverzicht').style.display !== 'none') window.__bdRenderLogs();
+      if (document.getElementById('bdViewGrafiek').style.display !== 'none') drawChart();
       window.LWApp.showToast(`Bloeddruk opgeslagen: ${item.boven}/${item.onder}`);
     });
 
     (async function init() {
       window.__bdSetNow();
+      ensureDateRangeInputs();
       logs = (await window.LWDB.getOnce('bloeddruk/logs')) || [];
     })();
   })();
