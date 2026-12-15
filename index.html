@@ -696,6 +696,7 @@
         <option value="phone">📱 Telefoon</option>
         <option value="tablet">📟 Tablet</option>
       </select>
+      <button type="button" class="top-tool-btn" id="refreshAppBtn" onclick="window.refreshAppData()">🔁 Ververs</button>
       <button type="button" class="top-tool-btn" id="rotateScreenBtn" onclick="window.toggleScreenOrientation()">🔄 Draai</button>
       <button type="button" class="top-tool-btn" id="themeToggleBtn" onclick="window.toggleTheme()">🌗 Licht</button>
       <button type="button" class="top-tool-btn" id="fullscreenBtn" onclick="window.toggleFullscreen()">⛶ Volledig</button>
@@ -722,6 +723,7 @@
       const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
       const THEME_KEY = 'lw_theme_mode';
       const DEVICE_KEY = 'lw_device_mode';
+      let currentPageKey = 'vocht';
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -897,10 +899,46 @@
         }
       }
 
+      async function syncHeaderVocht() {
+        try {
+          const [cfg, vochtLogs] = await Promise.all([
+            window.LWApp.getConfig(),
+            window.LWDB.getOnce('vocht/logs')
+          ]);
+          const today = todayStr();
+          const used = (Array.isArray(vochtLogs) ? vochtLogs : [])
+            .filter(l => l.datum === today)
+            .reduce((s, l) => s + (Number(l.ml) || 0), 0);
+          updateVochtHeader(used, cfg.vochtLimiet);
+        } catch (e) {}
+      }
+
+      window.refreshAppData = async function() {
+        const btn = document.getElementById('refreshAppBtn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Laden...';
+        }
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) await reg.update().catch(() => {});
+          }
+          await syncHeaderVocht();
+          await window.loadPage(currentPageKey);
+          showToast('Gegevens en pagina ververst.');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '🔁 Ververs';
+          }
+        }
+      };
+
       window.LWDB = {
         async getOnce(path) {
           const clean = String(path || '').replace(/^\/+|\/+$/g, '');
-          const r = await fetch(`${DB_BASE}/${clean}.json`);
+          const r = await fetch(`${DB_BASE}/${clean}.json?t=${Date.now()}`, { cache: 'no-store' });
           if (!r.ok) return null;
           return await r.json();
         },
@@ -952,6 +990,7 @@
 
       window.loadPage = async function(pageKey) {
         const key = PAGES[pageKey] ? pageKey : 'vocht';
+        currentPageKey = key;
         const file = PAGES[key];
 
         document.querySelectorAll('#mainNav .nav-btn').forEach(btn => {
@@ -980,17 +1019,7 @@
           applyTheme('dark');
           applyDeviceMode('auto');
         }
-        try {
-          const [cfg, vochtLogs] = await Promise.all([
-            window.LWApp.getConfig(),
-            window.LWDB.getOnce('vocht/logs')
-          ]);
-          const today = todayStr();
-          const used = (Array.isArray(vochtLogs) ? vochtLogs : [])
-            .filter(l => l.datum === today)
-            .reduce((s, l) => s + (Number(l.ml) || 0), 0);
-          updateVochtHeader(used, cfg.vochtLimiet);
-        } catch (e) {}
+        await syncHeaderVocht();
         await window.loadPage('vocht');
       })();
     })();
