@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lw-data-systemen-v2';
+const CACHE_NAME = 'lw-data-systemen-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,9 +7,9 @@ const ASSETS_TO_CACHE = [
   './dialyse.html',
   './medicatie.html',
   './taxi.html',
-  './overzicht.html',
+  './agenda.html',
+  './archief.html',
   './instellingen.html',
-  './firebase-config.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -17,7 +17,15 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const url of ASSETS_TO_CACHE) {
+        try {
+          await cache.add(url);
+        } catch (err) {
+          // Ontbrekend bestand overslaan zodat de service worker toch installeert
+        }
+      }
+    })
   );
   self.skipWaiting();
 });
@@ -38,8 +46,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((networkRes) => {
-        const clone = networkRes.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (networkRes && networkRes.ok && networkRes.type === 'basic') {
+          const clone = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return networkRes;
       })
       .catch(() => caches.match(event.request))
