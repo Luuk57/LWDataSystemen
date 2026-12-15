@@ -33,7 +33,7 @@
     <input type="hidden" id="dEditId" value="">
     <div class="form-row">
       <div>
-        <label>Herhaling</label>
+        <label>Herhaling (schrijft elke dag apart uit)</label>
         <select id="dHerhaling" onchange="window.__diaToggleEind()">
           <option value="Geen" selected>Geen</option>
           <option value="Elke dag">Elke dag</option>
@@ -174,6 +174,13 @@
       const e = document.getElementById('dEinddatum');
       w.style.opacity = h === 'Geen' ? '0.55' : '1';
       e.required = h !== 'Geen';
+      if (h !== 'Geen' && !e.value) {
+        const s = document.getElementById('dStart').value || window.LWApp.todayStr();
+        const base = new Date(s.slice(0, 10) + 'T12:00:00');
+        base.setDate(base.getDate() + 14);
+        const p = n => (n < 10 ? '0' + n : n);
+        e.value = `${base.getFullYear()}-${p(base.getMonth()+1)}-${p(base.getDate())}`;
+      }
     };
 
     window.__diaSyncStart = function() {
@@ -235,7 +242,7 @@
       ).join('');
       document.getElementById('dVerpSugs').innerHTML = verpLijst.map(n => {
         const act = selectedVerp.some(s => s.toLowerCase() === n.toLowerCase());
-        return `<button type="button" class="verp-sug-btn ${act ? 'active' : ''}" onclick="window.__diaTogVerp('${window.LWApp.esc(n).replace(/'/g,"\'")}')">${act ? '✓ ' : '+ '}${window.LWApp.esc(n)}</button>`;
+        return `<button type="button" class="verp-sug-btn ${act ? 'active' : ''}" onclick="window.__diaTogVerp('${window.LWApp.esc(n).replace(/'/g,"\\'")}')">${act ? '✓ ' : '+ '}${window.LWApp.esc(n)}</button>`;
       }).join('');
     }
 
@@ -260,14 +267,19 @@
 
     function buildHerhalingDates(startDt, herh, eindStr) {
       if (herh === 'Geen' || !eindStr) return [startDt];
-      const endDt = new Date(eindStr + 'T23:59:59');
+      const endParts = eindStr.split('-').map(Number);
+      if (endParts.length !== 3 || endParts.some(isNaN)) return [startDt];
+      const endDt = new Date(endParts[0], endParts[1] - 1, endParts[2], 23, 59, 59);
       if (isNaN(endDt.getTime()) || endDt < startDt) return [startDt];
+
       const out = [];
       const cur = new Date(startDt.getTime());
       let guard = 0;
       while (cur <= endDt && guard < 366) {
         const dow = cur.getDay();
-        const ok = herh === 'Elke dag' || herh === 'Om de dag' ||
+        const ok =
+          herh === 'Elke dag' ||
+          herh === 'Om de dag' ||
           (herh === 'Ma-Wo-Vrij' && (dow === 1 || dow === 3 || dow === 5)) ||
           (herh === 'Di-Do-Za' && (dow === 2 || dow === 4 || dow === 6));
         if (ok) out.push(new Date(cur.getTime()));
@@ -395,7 +407,7 @@
       const herh = document.getElementById('dHerhaling').value;
       const eind = document.getElementById('dEinddatum').value;
 
-      const buildObj = (id, sDt) => ({
+      const buildObj = (id, sDt, isFirst) => ({
         id,
         typeSess,
         herhaling: herh,
@@ -403,12 +415,12 @@
         afspraak: fmtLocalDt(new Date(sDt.getTime() + afsDiff)),
         start: fmtLocalDt(sDt),
         stop: fmtLocalDt(new Date(sDt.getTime() + stopDur)),
-        pre: pre || '',
+        pre: isFirst && pre ? pre : '',
         droog,
-        post: !isNaN(post) ? post : '',
-        ufAdvies: ufAdv,
-        ufIngesteld: ufIn,
-        ufWerkelijk: ufUit,
+        post: isFirst && !isNaN(post) ? post : '',
+        ufAdvies: isFirst ? ufAdv : '',
+        ufIngesteld: isFirst ? ufIn : '',
+        ufWerkelijk: isFirst ? ufUit : '',
         kant: document.getElementById('dKant').value !== '' ? Number(document.getElementById('dKant').value) : '',
         bed: document.getElementById('dBed').value !== '' ? Number(document.getElementById('dBed').value) : '',
         machine: document.getElementById('dMachine').value !== '' ? Number(document.getElementById('dMachine').value) : '',
@@ -422,13 +434,15 @@
         verslag: document.getElementById('dVerslag').value.trim()
       });
 
+      let aangemaaktAantal = 1;
       if (editId) {
         const idx = sessies.findIndex(x => x.id === editId);
-        if (idx >= 0) sessies[idx] = buildObj(editId, baseStartDt);
+        if (idx >= 0) sessies[idx] = buildObj(editId, baseStartDt, true);
       } else {
-        const dates = buildHerhalingDates(baseStartDt, herh, eind).reverse();
+        const dates = buildHerhalingDates(baseStartDt, herh, eind);
+        aangemaaktAantal = dates.length;
         dates.forEach((dt, i) => {
-          sessies.unshift(buildObj('dia_' + Date.now() + '_' + i, dt));
+          sessies.unshift(buildObj('dia_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), dt, i === 0));
         });
       }
 
@@ -436,7 +450,11 @@
       await window.LWDB.set('dialyse/sessies', sessies);
       window.__diaCancelEdit();
       renderLists();
-      window.LWApp.showToast('Dialyse opgeslagen in Firebase.');
+      window.LWApp.showToast(
+        aangemaaktAantal > 1
+          ? `${aangemaaktAantal} dialysesessies apart uitgeschreven en opgeslagen.`
+          : 'Dialysesessie opgeslagen in Firebase.'
+      );
     });
 
     (async function init() {
