@@ -59,12 +59,37 @@
 </div>
 
 <div id="vViewOverzicht" style="display:none;">
+  <div class="periode-balk" style="grid-template-columns:repeat(4,1fr);">
+    <button type="button" id="vPerVandaag" class="periode-btn" onclick="window.__vochtSetPeriode('vandaag')">Vandaag</button>
+    <button type="button" id="vPer14" class="periode-btn active" onclick="window.__vochtSetPeriode('14d')">14 Dagen</button>
+    <button type="button" id="vPerMaand" class="periode-btn" onclick="window.__vochtSetPeriode('maand')">Maand</button>
+    <button type="button" id="vPerAlles" class="periode-btn" onclick="window.__vochtSetPeriode('alles')">Alles</button>
+  </div>
+
+  <div class="overview-card">
+    <div class="overview-head">
+      <span id="vPeriodeLabel">PERIODE: LAATSTE 14 DAGEN</span>
+      <span id="vPeriodeTotaal">0 ml</span>
+    </div>
+    <div class="overview-sub" id="vPeriodeSub">0 invoerregels</div>
+    <div class="card-actions-bar" style="justify-content:flex-end;">
+      <button type="button" class="add-btn" onclick="window.__vochtExportPdf()">📄 Prof PDF</button>
+    </div>
+  </div>
+
   <div id="vLogsList"></div>
 </div>
 
 <div id="vViewGrafiek" style="display:none;">
+  <div class="dag-nacht-balk">
+    <button type="button" id="vGraf14" class="dag-nacht-btn active" onclick="window.__vochtSetGrafiekRange('14d')">📅 Laatste 14 dagen</button>
+    <button type="button" id="vGrafMaand" class="dag-nacht-btn" onclick="window.__vochtSetGrafiekRange('maand')">🗓️ Maand</button>
+  </div>
   <div class="chart-box">
-    <div class="quick-label"><span>Dagtotalen Vocht (Laatste 14 dagen)</span></div>
+    <div class="quick-label">
+      <span id="vChartTitel">Dagtotalen Vocht (Laatste 14 dagen)</span>
+      <span id="vChartLimietLabel">Limiet: 1000 ml</span>
+    </div>
     <canvas id="vChart" class="chart-canvas" width="540" height="210"></canvas>
   </div>
 </div>
@@ -73,6 +98,43 @@
   (function() {
     let logs = [];
     let cfg = Object.assign({}, window.LWApp.defaultConfig);
+    let overzichtPeriode = '14d';
+    let grafiekRange = '14d';
+
+    function dateOffsetStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const p = n => (n < 10 ? '0' + n : n);
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    function currentMonthPrefix() {
+      return window.LWApp.todayStr().slice(0, 7);
+    }
+
+    function getFilteredLogs(periode) {
+      const today = window.LWApp.todayStr();
+      const cutoff14 = dateOffsetStr(-13);
+      const monthPrefix = currentMonthPrefix();
+
+      if (periode === 'vandaag') {
+        return logs.filter(l => l.datum === today);
+      }
+      if (periode === '14d') {
+        return logs.filter(l => l.datum >= cutoff14 && l.datum <= today);
+      }
+      if (periode === 'maand') {
+        return logs.filter(l => (l.datum || '').startsWith(monthPrefix));
+      }
+      return logs.slice();
+    }
+
+    function periodeNaam(periode) {
+      if (periode === 'vandaag') return 'Vandaag (' + window.LWApp.todayStr() + ')';
+      if (periode === '14d') return 'Laatste 14 dagen';
+      if (periode === 'maand') return 'Maand (' + currentMonthPrefix() + ')';
+      return 'Alle invoer';
+    }
 
     window.__vochtSetNow = function() {
       document.getElementById('vDatum').value = window.LWApp.todayStr();
@@ -86,6 +148,22 @@
       });
       if (tab === 'overzicht') renderLogs();
       if (tab === 'grafiek') drawChart();
+    };
+
+    window.__vochtSetPeriode = function(p) {
+      overzichtPeriode = p;
+      const map = { vandaag: 'vPerVandaag', '14d': 'vPer14', maand: 'vPerMaand', alles: 'vPerAlles' };
+      Object.entries(map).forEach(([key, id]) => {
+        document.getElementById(id).classList.toggle('active', key === p);
+      });
+      renderLogs();
+    };
+
+    window.__vochtSetGrafiekRange = function(r) {
+      grafiekRange = r === 'maand' ? 'maand' : '14d';
+      document.getElementById('vGraf14').classList.toggle('active', grafiekRange === '14d');
+      document.getElementById('vGrafMaand').classList.toggle('active', grafiekRange === 'maand');
+      drawChart();
     };
 
     window.__vochtToggleDrinkEditor = function() {
@@ -175,21 +253,34 @@
     };
 
     function renderLogs() {
+      const filtered = getFilteredLogs(overzichtPeriode);
+      const totalMl = filtered.reduce((s, l) => s + (Number(l.ml) || 0), 0);
+      const uniqueDays = new Set(filtered.map(l => l.datum).filter(Boolean)).size;
+      const max = Number(cfg.vochtLimiet) || 1000;
+
+      document.getElementById('vPeriodeLabel').textContent = 'PERIODE: ' + periodeNaam(overzichtPeriode).toUpperCase();
+      document.getElementById('vPeriodeTotaal').textContent = `${totalMl} ml`;
+      document.getElementById('vPeriodeSub').textContent = `${filtered.length} regels • ${uniqueDays} dag(en) • Daglimiet ${max} ml`;
+
       const box = document.getElementById('vLogsList');
-      if (!logs.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen vochtinnames opgeslagen.</div>';
+      if (!filtered.length) {
+        box.innerHTML = '<div class="overview-card">Geen vochtinnames in deze periode.</div>';
         return;
       }
-      box.innerHTML = logs.map((l, idx) => `
-        <div class="overview-card">
-          <div class="overview-head"><span>${window.LWApp.esc(l.datum)} • ${window.LWApp.esc(l.tijd)}</span><span>${l.ml} ml</span></div>
-          <div class="overview-main">${window.LWApp.esc(l.produkt)}</div>
-          <div class="card-actions-bar">
-            <button type="button" class="edit-pill" onclick="window.__vochtEdit(${idx})">✏️ Bewerken</button>
-            <button type="button" class="del-pill" onclick="window.__vochtDel(${idx})">🗑️ Delete</button>
+
+      box.innerHTML = filtered.map((l) => {
+        const realIdx = logs.indexOf(l);
+        return `
+          <div class="overview-card">
+            <div class="overview-head"><span>${window.LWApp.esc(l.datum)} • ${window.LWApp.esc(l.tijd)}</span><span>${l.ml} ml</span></div>
+            <div class="overview-main">${window.LWApp.esc(l.produkt)}</div>
+            <div class="card-actions-bar">
+              <button type="button" class="edit-pill" onclick="window.__vochtEdit(${realIdx})">✏️ Bewerken</button>
+              <button type="button" class="del-pill" onclick="window.__vochtDel(${realIdx})">🗑️ Delete</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     window.__vochtEdit = function(idx) {
@@ -213,7 +304,7 @@
     };
 
     window.__vochtDel = async function(idx) {
-      if (!confirm('Deze vochtregel verwijderen?')) return;
+      if (idx < 0 || !confirm('Deze vochtregel verwijderen?')) return;
       logs.splice(idx, 1);
       await window.LWDB.set('vocht/logs', logs);
       updateDagCard();
@@ -225,29 +316,185 @@
       const c = document.getElementById('vChart');
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
+
+      const maxLimit = Number(cfg.vochtLimiet) || 1000;
+      document.getElementById('vChartLimietLabel').textContent = `Limiet: ${maxLimit} ml`;
+
+      let keys = [];
+      if (grafiekRange === 'maand') {
+        document.getElementById('vChartTitel').textContent = `Dagtotalen Vocht (${currentMonthPrefix()})`;
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const p = n => (n < 10 ? '0' + n : n);
+        for (let day = 1; day <= daysInMonth; day++) {
+          keys.push(`${year}-${p(month + 1)}-${p(day)}`);
+        }
+      } else {
+        document.getElementById('vChartTitel').textContent = 'Dagtotalen Vocht (Laatste 14 dagen)';
+        for (let i = -13; i <= 0; i++) {
+          keys.push(dateOffsetStr(i));
+        }
+      }
+
       const totals = {};
-      logs.forEach(l => { totals[l.datum] = (totals[l.datum] || 0) + (Number(l.ml) || 0); });
-      const keys = Object.keys(totals).sort().slice(-14);
-      if (!keys.length) {
+      logs.forEach(l => {
+        if (!l.datum) return;
+        totals[l.datum] = (totals[l.datum] || 0) + (Number(l.ml) || 0);
+      });
+
+      const vals = keys.map(k => totals[k] || 0);
+      if (!vals.some(v => v > 0)) {
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('Nog geen data voor grafiek.', 20, 100);
+        ctx.font = '13px sans-serif';
+        ctx.fillText('Nog geen vochtdata voor deze periode.', 20, 105);
         return;
       }
-      const maxVal = Math.max(cfg.vochtLimiet || 1000, ...keys.map(k => totals[k]));
-      const step = (c.width - 50) / keys.length;
+
+      const maxVal = Math.max(maxLimit, ...vals);
+      const padLeft = 36;
+      const padRight = 12;
+      const padTop = 22;
+      const padBottom = 26;
+      const plotW = c.width - padLeft - padRight;
+      const plotH = c.height - padTop - padBottom;
+      const step = plotW / keys.length;
+
+      // Limietlijn
+      const limY = padTop + plotH - ((maxLimit / maxVal) * plotH);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, limY);
+      ctx.lineTo(c.width - padRight, limY);
+      ctx.stroke();
+      ctx.restore();
+
+      const labelEvery = grafiekRange === 'maand' ? 3 : 1;
+
       keys.forEach((k, i) => {
-        const val = totals[k];
-        const barH = Math.max(4, (val / maxVal) * (c.height - 45));
-        const x = 35 + i * step + 4;
-        const y = c.height - 25 - barH;
-        ctx.fillStyle = val > cfg.vochtLimiet ? '#ef4444' : '#22c55e';
-        ctx.fillRect(x, y, Math.max(10, step - 8), barH);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '10px sans-serif';
-        ctx.fillText(String(val), x, y - 3);
-        ctx.fillText(k.slice(5), x, c.height - 8);
+        const val = totals[k] || 0;
+        const barH = val > 0 ? Math.max(4, (val / maxVal) * plotH) : 0;
+        const x = padLeft + i * step + 2;
+        const y = padTop + plotH - barH;
+        const barW = Math.max(4, step - 4);
+
+        if (val > 0) {
+          ctx.fillStyle = val > maxLimit ? '#ef4444' : (val >= maxLimit * 0.8 ? '#f59e0b' : '#22c55e');
+          ctx.fillRect(x, y, barW, barH);
+        }
+
+        if (grafiekRange === '14d' && val > 0) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '9.5px sans-serif';
+          ctx.fillText(String(val), x, Math.max(12, y - 3));
+        }
+
+        if (i % labelEvery === 0 || i === keys.length - 1) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '9.5px sans-serif';
+          const lbl = grafiekRange === 'maand' ? k.slice(8) : k.slice(5);
+          ctx.fillText(lbl, x, c.height - 8);
+        }
       });
     }
+
+    window.__vochtExportPdf = function() {
+      const filtered = getFilteredLogs(overzichtPeriode);
+      const totalMl = filtered.reduce((s, l) => s + (Number(l.ml) || 0), 0);
+      const max = Number(cfg.vochtLimiet) || 1000;
+      const periodeTekst = periodeNaam(overzichtPeriode);
+      const gegenereerd = `${window.LWApp.todayStr()} ${window.LWApp.nowTimeStr()}`;
+
+      const byDayMap = {};
+      filtered.forEach(l => {
+        if (!l.datum) return;
+        byDayMap[l.datum] = (byDayMap[l.datum] || 0) + (Number(l.ml) || 0);
+      });
+      const dagRows = Object.keys(byDayMap).sort().reverse().map(d => {
+        const dayMl = byDayMap[d];
+        const status = dayMl > max ? 'Boven limiet' : (dayMl >= max * 0.8 ? 'Bijna limiet' : 'Binnen limiet');
+        return `<tr><td>${window.LWApp.esc(d)}</td><td style="text-align:right;font-weight:700;">${dayMl} ml</td><td>${status}</td></tr>`;
+      }).join('');
+
+      const detailRows = filtered.map(l => `
+        <tr>
+          <td>${window.LWApp.esc(l.datum || '')}</td>
+          <td>${window.LWApp.esc(l.tijd || '')}</td>
+          <td>${window.LWApp.esc(l.produkt || '')}</td>
+          <td style="text-align:right;font-weight:700;">${Number(l.ml) || 0} ml</td>
+        </tr>
+      `).join('');
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        window.LWApp.showToast('Pop-up geblokkeerd. Sta pop-ups toe voor PDF-export.', 'error');
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Vochtrapport - ${window.LWApp.esc(periodeTekst)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; font-size: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { font-size: 18px; font-weight: 800; color: #0284c7; }
+    .meta { text-align: right; font-size: 11px; color: #475569; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; }
+    .kpi-lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #1e293b; margin: 14px 0 6px 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 11.5px; }
+    th { background: #e2e8f0; text-align: left; font-weight: 700; }
+    .print-bar { margin-bottom: 12px; }
+    .print-btn { background: #0284c7; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    @media print { .print-bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Opslaan als PDF / Afdrukken</button>
+  </div>
+  <div class="header">
+    <div>
+      <div class="brand">L. WAGT DATA — VOCHTRAPPORT</div>
+      <div>Periode: <strong>${window.LWApp.esc(periodeTekst)}</strong></div>
+    </div>
+    <div class="meta">
+      <div>Gegenereerd: ${window.LWApp.esc(gegenereerd)}</div>
+      <div>Daglimiet: ${max} ml</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Totaal Vocht</div><div class="kpi-val">${totalMl} ml</div></div>
+    <div class="kpi"><div class="kpi-lbl">Aantal Innames</div><div class="kpi-val">${filtered.length}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Daglimiet</div><div class="kpi-val">${max} ml</div></div>
+  </div>
+  <h2>Dagtotalen</h2>
+  <table>
+    <thead><tr><th>Datum</th><th style="text-align:right;">Totaal</th><th>Status t.o.v. limiet</th></tr></thead>
+    <tbody>${dagRows || '<tr><td colspan="3">Geen dagtotalen in deze periode</td></tr>'}</tbody>
+  </table>
+  <h2>Alle Innames in Periode</h2>
+  <table>
+    <thead><tr><th>Datum</th><th>Tijd</th><th>Produkt</th><th style="text-align:right;">Hoeveelheid</th></tr></thead>
+    <tbody>${detailRows || '<tr><td colspan="4">Geen regels in deze periode</td></tr>'}</tbody>
+  </table>
+</body>
+</html>`);
+      win.document.close();
+      setTimeout(() => {
+        try { win.focus(); win.print(); } catch (e) {}
+      }, 250);
+    };
 
     document.getElementById('vForm').addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -267,6 +514,8 @@
       await window.LWDB.set('vocht/logs', logs);
       window.__vochtCancelEdit();
       updateDagCard();
+      if (document.getElementById('vViewOverzicht').style.display !== 'none') renderLogs();
+      if (document.getElementById('vViewGrafiek').style.display !== 'none') drawChart();
       window.LWApp.showToast(`Vocht opgeslagen: ${item.produkt} (${item.ml} ml)`);
     });
 
