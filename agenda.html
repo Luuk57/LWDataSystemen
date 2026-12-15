@@ -50,7 +50,7 @@
     grid-template-columns: 52px repeat(7, 1fr);
     border-bottom: 1px solid var(--border);
     background: var(--input-bg);
-    min-height: 26px;
+    min-height: 28px;
   }
   .ag-allday-cell {
     border-left: 1px solid var(--border);
@@ -260,6 +260,48 @@
       return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
     }
 
+    function normalizeDateStr(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      // Al YYYY-MM-DD of YYYY-MM-DDTHH:mm
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      // DD-MM-YYYY of DD/MM/YYYY
+      const nlMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (nlMatch) return `${nlMatch[3]}-${p2(parseInt(nlMatch[2], 10))}-${p2(parseInt(nlMatch[1], 10))}`;
+      return s;
+    }
+
+    function normalizeTimeStr(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const m = s.match(/(\d{1,2}):(\d{2})/);
+      if (!m) return '';
+      const h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      if (isNaN(h) || isNaN(min)) return '';
+      return `${p2(h)}:${p2(min)}`;
+    }
+
+    function normalizeItem(raw, idx) {
+      if (!raw || typeof raw !== 'object') return null;
+      const startRaw = raw.startTijd || raw.tijd || raw.start || raw.van || '';
+      const endRaw = raw.eindTijd || raw.eind || raw.tot || '';
+      const dateRaw = raw.datum || raw.date || raw.dag || '';
+      const titelRaw = raw.titel || raw.onderwerp || raw.naam || raw.activiteit || raw.omschrijving || raw.beschrijving || 'Afspraak';
+
+      return {
+        id: String(raw.id || ('ag_' + idx + '_' + (dateRaw || ''))),
+        titel: String(titelRaw).trim() || 'Afspraak',
+        datum: normalizeDateStr(dateRaw),
+        categorie: String(raw.categorie || raw.type || 'Agenda').trim(),
+        startTijd: normalizeTimeStr(startRaw),
+        eindTijd: normalizeTimeStr(endRaw),
+        locatie: String(raw.locatie || raw.plaats || '').trim(),
+        notitie: String(raw.notitie || raw.opmerking || '').trim()
+      };
+    }
+
     function getMonday(dateObj) {
       const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
       const day = d.getDay();
@@ -283,8 +325,9 @@
     }
 
     function parseTimeToMinutes(str) {
-      if (!str || !str.includes(':')) return null;
-      const parts = str.split(':');
+      const norm = normalizeTimeStr(str);
+      if (!norm) return null;
+      const parts = norm.split(':');
       const h = parseInt(parts[0], 10);
       const m = parseInt(parts[1], 10);
       if (isNaN(h) || isNaN(m)) return null;
@@ -333,7 +376,7 @@
       document.getElementById('agTitel').value = it.titel || '';
       document.getElementById('agDatum').value = it.datum || window.LWApp.todayStr();
       document.getElementById('agCategorie').value = it.categorie || 'Medisch';
-      document.getElementById('agStartTijd').value = it.startTijd || it.tijd || '';
+      document.getElementById('agStartTijd').value = it.startTijd || '';
       document.getElementById('agEindTijd').value = it.eindTijd || '';
       document.getElementById('agLocatie').value = it.locatie || '';
       document.getElementById('agNotitie').value = it.notitie || '';
@@ -401,7 +444,6 @@
       const totalHours = END_HOUR - START_HOUR + 1;
       const bodyHeight = totalHours * HOUR_HEIGHT;
 
-      // Kopregel met 7 dagen
       let html = `<div class="ag-week-header">
         <div style="padding:7px 4px; text-align:center; font-size:11px; font-weight:800; color:var(--muted);">Wk ${wkNum}</div>
         ${days.map(d => `
@@ -411,11 +453,10 @@
         `).join('')}
       </div>`;
 
-      // Hele-dag afspraken rij
       html += `<div class="ag-allday-row">
         <div style="padding:4px 5px 0 0; text-align:right; font-size:10px; font-weight:700; color:var(--muted);">Dag</div>
         ${days.map(d => {
-          const allDayItems = items.filter(it => it.datum === d.dateStr && !parseTimeToMinutes(it.startTijd || it.tijd));
+          const allDayItems = items.filter(it => it.datum === d.dateStr && parseTimeToMinutes(it.startTijd) === null);
           return `<div class="ag-allday-cell">
             ${allDayItems.map(it => `
               <div class="ag-event-chip" title="${window.LWApp.esc(it.titel)}" onclick="window.__agEditItem('${window.LWApp.esc(it.id)}')">
@@ -426,7 +467,6 @@
         }).join('')}
       </div>`;
 
-      // Urenraster + doorlopende tijdstreep over alle 7 dagen
       let hoursColHtml = '';
       for (let h = START_HOUR; h <= END_HOUR; h++) {
         hoursColHtml += `<div class="ag-hour-label" style="height:${HOUR_HEIGHT}px;">${p2(h)}:00</div>`;
@@ -443,9 +483,9 @@
           slotsHtml += `<div class="ag-hour-slot" style="height:${HOUR_HEIGHT}px;" onclick="window.__agNewForDate('${d.dateStr}', ${h})"></div>`;
         }
 
-        const timedItems = items.filter(it => it.datum === d.dateStr && parseTimeToMinutes(it.startTijd || it.tijd) !== null);
+        const timedItems = items.filter(it => it.datum === d.dateStr && parseTimeToMinutes(it.startTijd) !== null);
         const eventsHtml = timedItems.map(it => {
-          const startMins = parseTimeToMinutes(it.startTijd || it.tijd);
+          const startMins = parseTimeToMinutes(it.startTijd);
           const endMinsRaw = parseTimeToMinutes(it.eindTijd);
           const endMins = (endMinsRaw && endMinsRaw > startMins) ? endMinsRaw : (startMins + 60);
 
@@ -453,12 +493,11 @@
           const duration = Math.max(25, Math.min((END_HOUR + 1) * 60 - clampedStart, endMins - clampedStart));
 
           const topPx = ((clampedStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
-          const heightPx = Math.max(20, (duration / 60) * HOUR_HEIGHT - 2);
-          const tijdLabel = it.startTijd || it.tijd || '';
+          const heightPx = Math.max(22, (duration / 60) * HOUR_HEIGHT - 2);
 
           return `
-            <div class="ag-event-block" style="top:${topPx}px; height:${heightPx}px;" onclick="event.stopPropagation(); window.__agEditItem('${window.LWApp.esc(it.id)}')">
-              ${window.LWApp.esc(tijdLabel)} ${window.LWApp.esc(it.titel)}
+            <div class="ag-event-block" style="top:${topPx}px; height:${heightPx}px;" title="${window.LWApp.esc((it.startTijd || '') + ' ' + it.titel)}" onclick="event.stopPropagation(); window.__agEditItem('${window.LWApp.esc(it.id)}')">
+              ${window.LWApp.esc(it.startTijd)} ${window.LWApp.esc(it.titel)}
             </div>
           `;
         }).join('');
@@ -495,8 +534,8 @@
         })
         .slice()
         .sort((a, b) => {
-          const da = `${a.datum || ''} ${a.startTijd || a.tijd || '00:00'}`;
-          const db = `${b.datum || ''} ${b.startTijd || b.tijd || '00:00'}`;
+          const da = `${a.datum || ''} ${a.startTijd || '00:00'}`;
+          const db = `${b.datum || ''} ${b.startTijd || '00:00'}`;
           return da.localeCompare(db);
         });
 
@@ -506,8 +545,8 @@
       }
 
       container.innerHTML = sorted.map(it => {
-        const tijdStr = (it.startTijd || it.tijd)
-          ? `${it.startTijd || it.tijd}${it.eindTijd ? ' - ' + it.eindTijd : ''}`
+        const tijdStr = it.startTijd
+          ? `${it.startTijd}${it.eindTijd ? ' - ' + it.eindTijd : ''}`
           : 'Hele dag';
         return `
           <div class="overview-card">
@@ -531,10 +570,10 @@
       const record = {
         id: editingId || ('ag_' + Date.now()),
         titel: document.getElementById('agTitel').value.trim(),
-        datum: document.getElementById('agDatum').value || window.LWApp.todayStr(),
+        datum: normalizeDateStr(document.getElementById('agDatum').value || window.LWApp.todayStr()),
         categorie: document.getElementById('agCategorie').value,
-        startTijd: document.getElementById('agStartTijd').value,
-        eindTijd: document.getElementById('agEindTijd').value,
+        startTijd: normalizeTimeStr(document.getElementById('agStartTijd').value),
+        eindTijd: normalizeTimeStr(document.getElementById('agEindTijd').value),
         locatie: document.getElementById('agLocatie').value.trim(),
         notitie: document.getElementById('agNotitie').value.trim()
       };
@@ -549,9 +588,8 @@
 
       await window.LWDB.set(DB_PATH, items);
 
-      // Spring in het weekbeeld naar de week van de opgeslagen afspraak
       const parts = record.datum.split('-').map(Number);
-      if (parts.length === 3) {
+      if (parts.length === 3 && !isNaN(parts[0])) {
         weekStartDate = getMonday(new Date(parts[0], parts[1] - 1, parts[2]));
       }
 
@@ -568,9 +606,12 @@
     (async function initAgenda() {
       document.getElementById('agDatum').value = window.LWApp.todayStr();
       const remote = await window.LWDB.getOnce(DB_PATH);
-      items = Array.isArray(remote) ? remote : (remote && typeof remote === 'object' ? Object.values(remote) : []);
+      const rawList = Array.isArray(remote)
+        ? remote
+        : (remote && typeof remote === 'object' ? Object.values(remote) : []);
 
-      // Altijd starten in het Weekbeeld
+      items = rawList.map((r, i) => normalizeItem(r, i)).filter(Boolean);
+
       window.__agSwitchTab('week');
 
       clearInterval(timeLineTimer);
