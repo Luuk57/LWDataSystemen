@@ -5,76 +5,320 @@
 
 <div class="sub-tabs-3">
   <button type="button" id="medSubVandaag" class="sub-tab-btn active" onclick="window.__medSub('vandaag')">📅 Vandaag</button>
-  <button type="button" id="medSubArchief" class="sub-tab-btn" onclick="window.__medSub('archief')">🗂️ Archief</button>
-  <button type="button" id="medSubPdfs" class="sub-tab-btn" onclick="window.__medSub('pdfs')">📄 PDF's</button>
+  <button type="button" id="medSubLijst" class="sub-tab-btn" onclick="window.__medSub('lijst')">📋 Medicijnenlijst</button>
+  <button type="button" id="medSubPdfs" class="sub-tab-btn" onclick="window.__medSub('pdfs')">🗂️ Archief &amp; PDF's</button>
 </div>
 
+<!-- TAB 1: VANDAAG (1 INVULFORMULIER MET AANVINKHOKJES PER BLOK) -->
 <div id="medViewVandaag">
   <div class="overview-card">
     <div class="overview-head">
       <span id="medDatumLabel">DAGLIJST VANDAAG</span>
       <span id="medTellerLabel">0 / 0 aangevinkt</span>
     </div>
-    <div class="overview-sub">Om <strong>23:59</strong> wordt de daglijst gearchiveerd en als PDF opgeslagen in Firebase. Om <strong>00:00</strong> start een nieuwe daglijst om hier in <strong>Vandaag</strong> aan te vinken.</div>
+    <div class="overview-sub">Vink je medicijnen op 1 formulier aan verdeeld over <strong>Ontbijt</strong>, <strong>Lunch</strong>, <strong>Avondeten</strong> en <strong>Vaste tijden</strong>. Om <strong>23:59</strong> gaat alles naar Archief + Pro PDF in Firebase; om <strong>00:00</strong> start automatisch een nieuwe lijst in <strong>Vandaag</strong>.</div>
   </div>
 
-  <form id="medAddForm" class="settings-box">
-    <div class="quick-label"><span>Nieuwe medicatieregel toevoegen</span></div>
-    <div class="form-row">
-      <div><label>Medicijnnaam</label><input type="text" id="medNaamInp" placeholder="Bijv. Sevelameer" required></div>
-      <div><label>Dosering / Inname</label><input type="text" id="medDosInp" placeholder="Bijv. 800 mg • 2 stuks" required></div>
+  <div class="blok-card">
+    <div class="overview-head">
+      <span>🌅 Ontbijt</span>
+      <span id="medCntOntbijt">0/0</span>
     </div>
+    <div id="medBlokOntbijt"></div>
+  </div>
+
+  <div class="blok-card">
+    <div class="overview-head">
+      <span>☀️ Lunch</span>
+      <span id="medCntLunch">0/0</span>
+    </div>
+    <div id="medBlokLunch"></div>
+  </div>
+
+  <div class="blok-card">
+    <div class="overview-head">
+      <span>🌙 Avondeten</span>
+      <span id="medCntAvondeten">0/0</span>
+    </div>
+    <div id="medBlokAvondeten"></div>
+  </div>
+
+  <div class="blok-card">
+    <div class="overview-head">
+      <span>⏰ Vaste tijden</span>
+      <span id="medCntVast">0/0</span>
+    </div>
+    <div id="medBlokVast"></div>
+  </div>
+
+  <div class="card-actions-bar" style="justify-content:space-between; border-top:none; padding-top:0; margin-bottom:10px;">
+    <button type="button" class="now-btn" onclick="window.__medMaakEnBewaarPdf(activeDate, currentDagItems, 'Daglijst Pro PDF')">📄 Pro PDF Opslaan in Firebase</button>
+    <button type="button" class="edit-pill" onclick="window.__medSub('lijst')">➕ Medicijnenlijst uitbreiden</button>
+  </div>
+</div>
+
+<!-- TAB 2: UITBREIDBARE MEDICIJNENLIJST -->
+<div id="medViewLijst" style="display:none;">
+  <div id="medCatEditBanner" class="edit-banner" style="display:none;">
+    <span>✏️ Medicijn in lijst bewerken</span>
+    <button type="button" class="cancel-edit-btn" onclick="window.__medCancelCatEdit()">✕ Annuleer</button>
+  </div>
+
+  <form id="medCatForm" class="settings-box">
+    <input type="hidden" id="medCatEditId" value="">
+    <div class="quick-label"><span id="medCatFormTitle">Nieuw medicijn toevoegen aan medicijnenlijst</span></div>
+
     <div class="form-row">
+      <div><label>Medicijnnaam</label><input type="text" id="medCatNaam" placeholder="Bijv. Sevelameer tablet" required></div>
+      <div><label>Sterkte / Dosering</label><input type="text" id="medCatSterkte" placeholder="Bijv. 800 mg" required></div>
+    </div>
+
+    <div class="form-row">
+      <div><label>Inname</label><input type="text" id="medCatInname" placeholder="Bijv. 2 stuks" required></div>
       <div>
-        <label>Moment</label>
-        <select id="medBlokInp">
-          <option value="Ontbijt">Ontbijt</option>
-          <option value="Lunch">Lunch</option>
-          <option value="Avondeten">Avondeten</option>
-          <option value="Vaste tijden">Vaste tijden</option>
+        <label>Status</label>
+        <select id="medCatActief">
+          <option value="1" selected>Actief</option>
+          <option value="0">Niet actief</option>
         </select>
       </div>
-      <div><label>Opmerking</label><input type="text" id="medOpmInp" placeholder="Optioneel"></div>
     </div>
-    <button type="submit" class="submit-btn">+ Toevoegen aan Vandaag</button>
+
+    <div class="form-group">
+      <label>Blokken (meerdere mogelijk)</label>
+      <div class="check-row" style="margin-bottom:4px;">
+        <label class="check-box"><input type="checkbox" id="medChkOntbijt"> Ontbijt</label>
+        <label class="check-box"><input type="checkbox" id="medChkLunch"> Lunch</label>
+        <label class="check-box"><input type="checkbox" id="medChkAvondeten"> Avondeten</label>
+        <label class="check-box"><input type="checkbox" id="medChkVast"> Vaste tijden</label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div><label>Tijden / Schema</label><input type="text" id="medCatTijden" placeholder="Bijv. Ontbijt (08:00) • Avondeten (18:00)"></div>
+      <div><label>Toelichting / Opmerking</label><input type="text" id="medCatOpm" placeholder="Bijv. 1 x daags bij ontbijt"></div>
+    </div>
+
+    <button type="submit" class="submit-btn" id="medCatSaveBtn">💾 Opslaan in Medicijnenlijst</button>
   </form>
 
   <div class="quick-label">
-    <span>Daglijst Vandaag (Aanvinken)</span>
-    <button type="button" class="now-btn" onclick="window.__medMaakEnBewaarPdf(window.__medGetActiefDatum(), currentItems, 'Handmatige Pro PDF')">📄 Pro PDF Opslaan</button>
+    <span>Opgeslagen Medicijnenlijst</span>
+    <button type="button" class="now-btn" onclick="window.__medSyncLijstNaarVandaag()">↻ Sync naar Vandaag</button>
   </div>
-  <div id="medLijstContainer"></div>
+  <div id="medCatListContainer"></div>
 </div>
 
-<div id="medViewArchief" style="display:none;">
-  <div class="overview-card">
-    <div class="overview-head">
-      <span>GEARCHIVEERDE DAGLIJSTEN</span>
-      <span id="medArchiefCount">0 lijsten</span>
-    </div>
-    <div class="overview-sub">Automatisch bewaard om 23:59 of via de handmatige archiefknop.</div>
-  </div>
-  <div id="medArchiefContainer"></div>
-</div>
-
+<!-- TAB 3: ARCHIEF & PDF'S IN FIREBASE -->
 <div id="medViewPdfs" style="display:none;">
   <div class="overview-card">
     <div class="overview-head">
       <span>OPGESLAGEN PRO PDF'S (FIREBASE)</span>
       <span id="medPdfCount">0 PDF's</span>
     </div>
-    <div class="overview-sub">Alle PDF's staan in Firebase onder <code>medicatie/pdfs</code> en zijn direct in de app te openen.</div>
+    <div class="overview-sub">Alle gegenereerde Pro PDF's staan in Firebase onder <code>medicatie/pdfs</code> en kunnen direct in de app geopend of gedownload worden.</div>
   </div>
   <div id="medPdfContainer"></div>
+
+  <div class="quick-label" style="margin-top:14px;">
+    <span>Gearchiveerde Daglijsten (23:59)</span>
+    <span id="medArchiefCount">0 lijsten</span>
+  </div>
+  <div id="medArchiefContainer"></div>
 </div>
 
 <script>
   (function() {
+    const DB_CATALOG_PATH = 'medicatie/catalogus';
     const DB_ARCHIVE_PATH = 'medicatie/archief';
     const DB_PDF_PATH = 'medicatie/pdfs';
 
+    const DEFAULT_CATALOG = [
+      {
+        id: 'm_multivit',
+        naam: 'Multivit HD (Dialyse medicatie)',
+        sterkte: 'Standaard',
+        inname: '1 capsule',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: 'Dialyse medicatie - 3x/week',
+        actief: true
+      },
+      {
+        id: 'm_aranesp',
+        naam: 'Aranesp (Dialyse medicatie)',
+        sterkte: '30 mcg',
+        inname: '1 injectie',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: 'Dialyse medicatie - wekelijks (gewijzigd 19/08/26)',
+        actief: true
+      },
+      {
+        id: 'm_venofer',
+        naam: 'Venofer (Dialyse medicatie)',
+        sterkte: '100 mg',
+        inname: '1 toediening',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: 'Dialyse medicatie - elke twee weken',
+        actief: true
+      },
+      {
+        id: 'm_macrogol',
+        naam: 'Macrogol/elektrolyten poeder voor drank',
+        sterkte: '13,7 g',
+        inname: '1 sachet',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: 'Zo nodig (dosering null in overzicht)',
+        actief: false
+      },
+      {
+        id: 'm_diclofenac',
+        naam: 'Diclofenac',
+        sterkte: '50 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt', 'Vaste tijden'],
+        tijden: 'Ontbijt (08:00) • Specifiek tijdstip (16:30)',
+        opmerking: '',
+        actief: true
+      },
+      {
+        id: 'm_paracetamol',
+        naam: 'Paracetamol',
+        sterkte: '500 mg',
+        inname: '2 stuk',
+        blokken: ['Ontbijt', 'Vaste tijden'],
+        tijden: 'Ontbijt (08:00) • Specifiek tijdstip (16:30)',
+        opmerking: '',
+        actief: true
+      },
+      {
+        id: 'm_eliquise',
+        naam: 'Eliquis',
+        sterkte: '2,5mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt', 'Avondeten'],
+        tijden: 'Ontbijt (08:00) • Avondeten (18:00)',
+        opmerking: '',
+        actief: true
+      },
+      {
+        id: 'm_beclometason',
+        naam: 'Beclometason/formoterol inhpr 120d next',
+        sterkte: '200/6 ug/do',
+        inname: '2 dosis',
+        blokken: ['Ontbijt', 'Vaste tijden'],
+        tijden: 'Ontbijt (08:00) • Op bed (22:30)',
+        opmerking: '2 x daags 2 dosis (ochtend en avond)',
+        actief: true
+      },
+      {
+        id: 'm_sevelameer',
+        naam: 'Sevelameer tablet (carbonaat)',
+        sterkte: '800 mg',
+        inname: '2 stuks',
+        blokken: ['Ontbijt', 'Lunch', 'Avondeten'],
+        tijden: 'Ontbijt (08:00) • Lunch (12:30) • Avondeten (18:00)',
+        opmerking: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)',
+        actief: true
+      },
+      {
+        id: 'm_acenocoumarol',
+        naam: 'Acenocoumarol tablet',
+        sterkte: '1 mg',
+        inname: 'Volgens schema',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags volgens schema trombosedienst',
+        actief: false
+      },
+      {
+        id: 'm_pramipexol',
+        naam: 'Pramipexol tablet (0,088 mg base)',
+        sterkte: '0,125 mg',
+        inname: '1 stuk',
+        blokken: ['Vaste tijden'],
+        tijden: 'Specifiek tijdstip (19:00)',
+        opmerking: '1 x daags voor het slapen',
+        actief: true
+      },
+      {
+        id: 'm_vitamine_c',
+        naam: 'Vitamine C (Dialyse medicatie)',
+        sterkte: '500 mg',
+        inname: '1 tablet',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: 'Dialyse medicatie - 3x/week',
+        actief: true
+      },
+      {
+        id: 'm_pantoprazol',
+        naam: 'Pantoprazol tablet msr',
+        sterkte: '40 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags bij ontbijt',
+        actief: true
+      },
+      {
+        id: 'm_bisoprolol',
+        naam: 'Bisoprolol tablet',
+        sterkte: '2,5 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags',
+        actief: true
+      },
+      {
+        id: 'm_amiodaron',
+        naam: 'Amiodaron tablet',
+        sterkte: '200 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags',
+        actief: true
+      },
+      {
+        id: 'm_fluoxetine',
+        naam: 'Fluoxetine capsule',
+        sterkte: '20 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags',
+        actief: true
+      },
+      {
+        id: 'm_alfacalcidol',
+        naam: 'Alfacalcidol capsule',
+        sterkte: '0,25 ug',
+        inname: '2 stuks',
+        blokken: ['Ontbijt'],
+        tijden: 'Ontbijt (08:00)',
+        opmerking: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)',
+        actief: true
+      },
+      {
+        id: 'm_sacubitril',
+        naam: 'Sacubitril/valsartan tablet',
+        sterkte: '24/26 mg',
+        inname: '1 stuk',
+        blokken: ['Ontbijt', 'Avondeten'],
+        tijden: 'Ontbijt (08:00) • Avondeten (18:00)',
+        opmerking: '2 x daags 1 stuk (ochtend en avond)',
+        actief: true
+      }
+    ];
+
     let activeDate = window.LWApp.todayStr();
-    let currentItems = [];
+    let catalogItems = [];
+    let currentDagItems = [];
     let archiveList = [];
     let pdfList = [];
 
@@ -82,20 +326,233 @@
       return `medicatie/daglijst/${dateStr}`;
     }
 
-    window.__medGetActiefDatum = function() {
-      return activeDate;
-    };
+    function buildDagItemsFromCatalog(catList, existingDag = []) {
+      const existingMap = {};
+      (existingDag || []).forEach(d => {
+        existingMap[`${d.medId || d.naam}__${d.blok}`] = d;
+      });
+
+      const out = [];
+      (catList || []).filter(m => m.actief !== false).forEach(med => {
+        const blokken = Array.isArray(med.blokken) && med.blokken.length ? med.blokken : ['Ontbijt'];
+        blokken.forEach(blok => {
+          const key = `${med.id || med.naam}__${blok}`;
+          const prev = existingMap[key];
+          out.push({
+            medId: med.id || med.naam,
+            naam: med.naam,
+            sterkte: med.sterkte || '',
+            inname: med.inname || '',
+            blok: blok,
+            tijden: med.tijden || '',
+            opmerking: med.opmerking || '',
+            ingenomen: prev ? !!prev.ingenomen : false,
+            tijd: prev ? (prev.tijd || '') : ''
+          });
+        });
+      });
+      return out;
+    }
 
     window.__medSub = function(tab) {
-      ['vandaag', 'archief', 'pdfs'].forEach(t => {
+      ['vandaag', 'lijst', 'pdfs'].forEach(t => {
         const cap = t[0].toUpperCase() + t.slice(1);
         document.getElementById('medSub' + cap).classList.toggle('active', t === tab);
         document.getElementById('medView' + cap).style.display = t === tab ? 'block' : 'none';
       });
-      if (tab === 'vandaag') renderMedItems();
-      if (tab === 'archief') renderArchive();
-      if (tab === 'pdfs') renderPdfs();
+      if (tab === 'vandaag') renderVandaagForm();
+      if (tab === 'lijst') renderCatalogList();
+      if (tab === 'pdfs') {
+        renderPdfs();
+        renderArchive();
+      }
     };
+
+    function renderVandaagForm() {
+      document.getElementById('medDatumLabel').textContent = 'DAGLIJST VANDAAG: ' + activeDate;
+      const total = currentDagItems.length;
+      const done = currentDagItems.filter(i => i.ingenomen).length;
+      document.getElementById('medTellerLabel').textContent = `${done} / ${total} aangevinkt`;
+
+      const blokConfig = [
+        { key: 'Ontbijt', elId: 'medBlokOntbijt', cntId: 'medCntOntbijt' },
+        { key: 'Lunch', elId: 'medBlokLunch', cntId: 'medCntLunch' },
+        { key: 'Avondeten', elId: 'medBlokAvondeten', cntId: 'medCntAvondeten' },
+        { key: 'Vaste tijden', elId: 'medBlokVast', cntId: 'medCntVast' }
+      ];
+
+      blokConfig.forEach(b => {
+        const rows = currentDagItems
+          .map((item, idx) => ({ item, idx }))
+          .filter(x => x.item.blok === b.key);
+
+        const bDone = rows.filter(x => x.item.ingenomen).length;
+        document.getElementById(b.cntId).textContent = `${bDone}/${rows.length}`;
+
+        const host = document.getElementById(b.elId);
+        if (!rows.length) {
+          host.innerHTML = '<div class="overview-sub">Geen actieve medicijnen in dit blok.</div>';
+          return;
+        }
+
+        host.innerHTML = rows.map(({ item, idx }) => `
+          <label class="check-box" style="display:flex; width:100%; justify-content:space-between; align-items:center; margin-bottom:6px; ${item.ingenomen ? 'border-color:#22c55e; background:rgba(34,197,94,0.10);' : ''}">
+            <span style="display:flex; align-items:flex-start; gap:8px;">
+              <input type="checkbox" ${item.ingenomen ? 'checked' : ''} onchange="window.__medToggleDag(${idx}, this.checked)">
+              <span>
+                <strong style="color:#fff;">${window.LWApp.esc(item.naam)}</strong><br>
+                <span style="font-size:12px; color:var(--muted);">${window.LWApp.esc(item.sterkte)} • ${window.LWApp.esc(item.inname)}${item.opmerking ? ' • ' + window.LWApp.esc(item.opmerking) : ''}</span>
+              </span>
+            </span>
+            <span style="font-size:11px; font-weight:800; color:${item.ingenomen ? '#4ade80' : 'var(--muted)'}; white-space:nowrap;">
+              ${item.ingenomen ? '✓ ' + (item.tijd || 'OK') : '☐'}
+            </span>
+          </label>
+        `).join('');
+      });
+    }
+
+    window.__medToggleDag = async function(idx, checked) {
+      const item = currentDagItems[idx];
+      if (!item) return;
+      item.ingenomen = !!checked;
+      item.tijd = item.ingenomen ? window.LWApp.nowTimeStr() : '';
+      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      renderVandaagForm();
+    };
+
+    function readSelectedBlokken() {
+      const list = [];
+      if (document.getElementById('medChkOntbijt').checked) list.push('Ontbijt');
+      if (document.getElementById('medChkLunch').checked) list.push('Lunch');
+      if (document.getElementById('medChkAvondeten').checked) list.push('Avondeten');
+      if (document.getElementById('medChkVast').checked) list.push('Vaste tijden');
+      return list.length ? list : ['Ontbijt'];
+    }
+
+    function setSelectedBlokken(blokken) {
+      const arr = Array.isArray(blokken) ? blokken : [];
+      document.getElementById('medChkOntbijt').checked = arr.includes('Ontbijt');
+      document.getElementById('medChkLunch').checked = arr.includes('Lunch');
+      document.getElementById('medChkAvondeten').checked = arr.includes('Avondeten');
+      document.getElementById('medChkVast').checked = arr.includes('Vaste tijden');
+    }
+
+    window.__medEditCat = function(id) {
+      const med = catalogItems.find(m => m.id === id);
+      if (!med) return;
+      document.getElementById('medCatEditId').value = med.id;
+      document.getElementById('medCatFormTitle').textContent = 'Medicijn in medicijnenlijst bewerken';
+      document.getElementById('medCatNaam').value = med.naam || '';
+      document.getElementById('medCatSterkte').value = med.sterkte || '';
+      document.getElementById('medCatInname').value = med.inname || '';
+      document.getElementById('medCatActief').value = med.actief === false ? '0' : '1';
+      setSelectedBlokken(med.blokken || []);
+      document.getElementById('medCatTijden').value = med.tijden || '';
+      document.getElementById('medCatOpm').value = med.opmerking || '';
+      document.getElementById('medCatEditBanner').style.display = 'flex';
+      document.getElementById('medCatSaveBtn').textContent = '💾 Wijziging Opslaan';
+    };
+
+    window.__medCancelCatEdit = function() {
+      document.getElementById('medCatEditId').value = '';
+      document.getElementById('medCatFormTitle').textContent = 'Nieuw medicijn toevoegen aan medicijnenlijst';
+      document.getElementById('medCatForm').reset();
+      setSelectedBlokken(['Ontbijt']);
+      document.getElementById('medCatActief').value = '1';
+      document.getElementById('medCatEditBanner').style.display = 'none';
+      document.getElementById('medCatSaveBtn').textContent = '💾 Opslaan in Medicijnenlijst';
+    };
+
+    window.__medToggleCatActief = async function(id) {
+      const med = catalogItems.find(m => m.id === id);
+      if (!med) return;
+      med.actief = med.actief === false ? true : false;
+      await window.LWDB.set(DB_CATALOG_PATH, catalogItems);
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, currentDagItems);
+      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      renderCatalogList();
+      renderVandaagForm();
+      window.LWApp.showToast(`${med.naam}: ${med.actief ? 'Actief' : 'Niet actief'}.`);
+    };
+
+    window.__medDeleteCat = async function(id) {
+      const med = catalogItems.find(m => m.id === id);
+      if (!med || !confirm(`"${med.naam}" uit de medicijnenlijst verwijderen?`)) return;
+      catalogItems = catalogItems.filter(m => m.id !== id);
+      await window.LWDB.set(DB_CATALOG_PATH, catalogItems);
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, currentDagItems);
+      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      renderCatalogList();
+      renderVandaagForm();
+      window.LWApp.showToast(`"${med.naam}" verwijderd.`);
+    };
+
+    window.__medSyncLijstNaarVandaag = async function() {
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, currentDagItems);
+      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      renderVandaagForm();
+      window.__medSub('vandaag');
+      window.LWApp.showToast('Daglijst bijgewerkt vanuit medicijnenlijst.');
+    };
+
+    function renderCatalogList() {
+      const box = document.getElementById('medCatListContainer');
+      if (!catalogItems.length) {
+        box.innerHTML = '<div class="overview-card">Geen medicijnen in de lijst.</div>';
+        return;
+      }
+      box.innerHTML = catalogItems.map(med => {
+        const isAct = med.actief !== false;
+        const blokText = (med.blokken || []).join(' • ');
+        return `
+          <div class="overview-card" style="${!isAct ? 'opacity:0.65;' : ''}">
+            <div class="overview-head">
+              <span>${window.LWApp.esc(blokText)}</span>
+              <span style="color:${isAct ? '#4ade80' : '#f87171'};">${isAct ? 'Actief' : 'Niet actief'}</span>
+            </div>
+            <div class="overview-main" style="${!isAct ? 'text-decoration:line-through;' : ''}">${window.LWApp.esc(med.naam)}</div>
+            <div class="overview-sub">Sterkte: ${window.LWApp.esc(med.sterkte)} | Inname: ${window.LWApp.esc(med.inname)}${med.tijden ? ' | ' + window.LWApp.esc(med.tijden) : ''}</div>
+            ${med.opmerking ? `<div class="overview-sub">✎ ${window.LWApp.esc(med.opmerking)}</div>` : ''}
+            <div class="card-actions-bar">
+              <button type="button" class="now-btn" onclick="window.__medToggleCatActief('${med.id}')">${isAct ? 'Zet Niet actief' : 'Zet Actief'}</button>
+              <button type="button" class="edit-pill" onclick="window.__medEditCat('${med.id}')">✏️ Bewerk</button>
+              <button type="button" class="del-pill" onclick="window.__medDeleteCat('${med.id}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('medCatForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('medCatEditId').value;
+      const entry = {
+        id: editId || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        naam: document.getElementById('medCatNaam').value.trim(),
+        sterkte: document.getElementById('medCatSterkte').value.trim(),
+        inname: document.getElementById('medCatInname').value.trim(),
+        blokken: readSelectedBlokken(),
+        tijden: document.getElementById('medCatTijden').value.trim(),
+        opmerking: document.getElementById('medCatOpm').value.trim(),
+        actief: document.getElementById('medCatActief').value === '1'
+      };
+
+      if (editId) {
+        const idx = catalogItems.findIndex(m => m.id === editId);
+        if (idx >= 0) catalogItems[idx] = entry;
+      } else {
+        catalogItems.unshift(entry);
+      }
+
+      await window.LWDB.set(DB_CATALOG_PATH, catalogItems);
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, currentDagItems);
+      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      window.__medCancelCatEdit();
+      renderCatalogList();
+      renderVandaagForm();
+      window.LWApp.showToast(`"${entry.naam}" opgeslagen.`);
+    });
 
     function escapePdfText(str) {
       return String(str || '')
@@ -117,21 +574,15 @@
       const lines = [];
       lines.push('L. WAGT DATA - MEDISCHE MEDICATIELIJST (PRO PDF)');
       lines.push(`Datum: ${datum}   |   Type: ${label}`);
-      lines.push(`Gegenereerd: ${window.LWApp.todayStr()} ${window.LWApp.nowTimeStr()}   |   Ingenomen: ${doneCount}/${items.length}`);
+      lines.push(`Gegenereerd: ${window.LWApp.todayStr()} ${window.LWApp.nowTimeStr()}   |   Aangevinkt: ${doneCount}/${items.length}`);
       lines.push('---------------------------------------------------------------------------');
-      if (!items.length) {
-        lines.push('Geen medicatieregels vastgelegd op deze lijst.');
-      } else {
-        items.forEach((it, idx) => {
-          const status = it.ingenomen ? '[X] INGENOMEN' : '[ ] TE NEMEN';
-          const tijd = it.tijd ? ` (${it.tijd})` : '';
-          lines.push(`${idx + 1}. ${status}${tijd} - ${it.blok || 'Moment'}: ${it.naam || ''}`);
-          lines.push(`    Dosering: ${it.dosering || '-'}${it.opmerking ? ' | Opmerking: ' + it.opmerking : ''}`);
-        });
-      }
+      items.forEach((it, idx) => {
+        const mark = it.ingenomen ? '[X]' : '[ ]';
+        lines.push(`${idx + 1}. ${mark} [${it.blok || ''}] ${it.naam || ''} (${it.sterkte || ''} - ${it.inname || ''})`);
+      });
 
-      const contentOps = ['BT', '/F1 10 Tf', '40 800 Td', '14 TL'];
-      lines.slice(0, 48).forEach((line, i) => {
+      const contentOps = ['BT', '/F1 9.5 Tf', '40 800 Td', '13 TL'];
+      lines.slice(0, 52).forEach((line, i) => {
         if (i === 0) {
           contentOps.push('/F2 12 Tf');
           contentOps.push(`(${escapePdfText(line)}) Tj`);
@@ -143,13 +594,14 @@
       contentOps.push('ET');
       const streamData = contentOps.join('\n');
 
-      const objects = [];
-      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-      objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-      objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n');
-      objects.push(`4 0 obj\n<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream\nendobj\n`);
-      objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
-      objects.push('6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
+      const objects = [
+        '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+        '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+        '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+        `4 0 obj\n<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream\nendobj\n`,
+        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+        '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n'
+      ];
 
       let pdf = '%PDF-1.4\n';
       const offsets = [0];
@@ -180,10 +632,10 @@
           <td>${idx + 1}</td>
           <td><strong>${window.LWApp.esc(it.blok || '')}</strong></td>
           <td><strong>${window.LWApp.esc(it.naam || '')}</strong></td>
-          <td>${window.LWApp.esc(it.dosering || '')}</td>
-          <td>${it.ingenomen ? '✅ Ingenomen' : '⬜ Niet ingenomen'}</td>
+          <td>${window.LWApp.esc(it.sterkte || '')}</td>
+          <td>${window.LWApp.esc(it.inname || '')}</td>
+          <td>${it.ingenomen ? '☑ Ingenomen' : '☐ Niet ingenomen'}</td>
           <td>${window.LWApp.esc(it.tijd || '-')}</td>
-          <td>${window.LWApp.esc(it.opmerking || '-')}</td>
         </tr>
       `).join('');
 
@@ -191,18 +643,14 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>Medicatie PDF - ${window.LWApp.esc(datum)}</title>
+  <title>Medicatie Pro PDF - ${window.LWApp.esc(datum)}</title>
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; font-size: 12px; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
     .brand { font-size: 17px; font-weight: 800; color: #0284c7; }
     .meta { text-align: right; font-size: 11px; color: #475569; line-height: 1.45; }
-    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 10px; background: #f8fafc; }
-    .lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
-    .val { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { border: 1px solid #cbd5e1; padding: 6px 7px; font-size: 11px; text-align: left; }
     th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
     .print-bar { margin-bottom: 12px; }
@@ -211,63 +659,43 @@
   </style>
 </head>
 <body>
-  <div class="print-bar">
-    <button class="print-btn" onclick="window.print()">🖨️ Afdrukken / Opslaan als PDF</button>
-  </div>
+  <div class="print-bar"><button class="print-btn" onclick="window.print()">🖨️ Afdrukken / Opslaan als PDF</button></div>
   <div class="header">
     <div>
-      <div class="brand">MEDISCH MEDICATIERAPPORT — PRO PDF</div>
-      <div>Lijstdatum: <strong>${window.LWApp.esc(datum)}</strong> • ${window.LWApp.esc(label)}</div>
+      <div class="brand">L. WAGT — MEDICATIERAPPORT (PRO PDF)</div>
+      <div>Datum: <strong>${window.LWApp.esc(datum)}</strong> • ${window.LWApp.esc(label)}</div>
     </div>
     <div class="meta">
-      <div><strong>Systeem:</strong> L. Wagt Data</div>
+      <div><strong>Aangevinkt:</strong> ${doneCount} / ${items.length}</div>
       <div><strong>Aangemaakt:</strong> ${window.LWApp.esc(tegenereerd)}</div>
     </div>
   </div>
-  <div class="summary">
-    <div class="box"><div class="lbl">Ingenomen</div><div class="val">${doneCount} / ${items.length}</div></div>
-    <div class="box"><div class="lbl">Datum Daglijst</div><div class="val">${window.LWApp.esc(datum)}</div></div>
-    <div class="box"><div class="lbl">Status</div><div class="val">${window.LWApp.esc(label)}</div></div>
-  </div>
   <table>
     <thead>
-      <tr>
-        <th>#</th>
-        <th>Moment</th>
-        <th>Medicijn</th>
-        <th>Dosering</th>
-        <th>Status</th>
-        <th>Tijd</th>
-        <th>Opmerking</th>
-      </tr>
+      <tr><th>#</th><th>Blok</th><th>Medicijn</th><th>Sterkte</th><th>Inname</th><th>Status</th><th>Tijd</th></tr>
     </thead>
-    <tbody>
-      ${rows || '<tr><td colspan="7">Geen medicijnen op deze lijst.</td></tr>'}
-    </tbody>
+    <tbody>${rows || '<tr><td colspan="7">Geen items</td></tr>'}</tbody>
   </table>
 </body>
 </html>`;
     }
 
-    window.__medMaakEnBewaarPdf = async function(datum, items, label = 'Daglijst PDF') {
+    window.__medMaakEnBewaarPdf = async function(datum, items, label = 'Pro PDF') {
       const list = Array.isArray(items) ? items : [];
       const doneCount = list.filter(i => i.ingenomen).length;
-      const pdfRecord = {
+      const rec = {
         id: 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        datum: datum,
-        label: label,
+        datum,
+        label,
         aangemaaktOp: new Date().toISOString(),
         ingenomenTekst: `${doneCount}/${list.length}`,
-        aantalRegels: list.length,
         pdfDataUri: buildRealPdfBytes(datum, list, label),
         reportHtml: buildProPdfHtml(datum, list, label)
       };
-
-      pdfList.unshift(pdfRecord);
+      pdfList.unshift(rec);
       await window.LWDB.set(DB_PDF_PATH, pdfList);
       renderPdfs();
       window.LWApp.showToast(`Pro PDF opgeslagen in Firebase (${datum}).`);
-      return pdfRecord;
     };
 
     window.__medOpenPdfInApp = function(pdfId) {
@@ -275,7 +703,7 @@
       if (!rec) return;
       const win = window.open('', '_blank');
       if (!win) {
-        window.LWApp.showToast('Pop-up geblokkeerd. Sta pop-ups toe om de PDF te openen.', 'error');
+        window.LWApp.showToast('Sta pop-ups toe om de PDF te openen.', 'error');
         return;
       }
       if (rec.reportHtml) {
@@ -298,71 +726,17 @@
     };
 
     window.__medDeletePdf = async function(pdfId) {
-      if (!confirm('Deze opgeslagen PDF uit Firebase verwijderen?')) return;
+      if (!confirm('PDF uit Firebase verwijderen?')) return;
       pdfList = pdfList.filter(p => p.id !== pdfId);
       await window.LWDB.set(DB_PDF_PATH, pdfList);
       renderPdfs();
-      window.LWApp.showToast('PDF verwijderd uit Firebase.');
     };
-
-    function renderMedItems() {
-      document.getElementById('medDatumLabel').textContent = 'DAGLIJST VANDAAG: ' + activeDate;
-      const box = document.getElementById('medLijstContainer');
-      const doneCount = currentItems.filter(i => i.ingenomen).length;
-      document.getElementById('medTellerLabel').textContent = `${doneCount} / ${currentItems.length} aangevinkt`;
-
-      if (!currentItems.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen medicijnen op de daglijst voor vandaag. Voeg ze hierboven toe om aan te vinken.</div>';
-        return;
-      }
-
-      box.innerHTML = currentItems.map((item, idx) => `
-        <div class="overview-card" style="${item.ingenomen ? 'border-color:#22c55e;' : ''}">
-          <div class="overview-head">
-            <span>${window.LWApp.esc(item.blok)} ${item.tijd ? '• ' + window.LWApp.esc(item.tijd) : ''}</span>
-            <span style="color:${item.ingenomen ? '#4ade80' : '#fbbf24'};">${item.ingenomen ? '☑ Ingenomen' : '☐ Aanvinken'}</span>
-          </div>
-          <div class="overview-main">${window.LWApp.esc(item.naam)}</div>
-          <div class="overview-sub">${window.LWApp.esc(item.dosering)}${item.opmerking ? ' • ' + window.LWApp.esc(item.opmerking) : ''}</div>
-          <div class="card-actions-bar">
-            <button type="button" class="now-btn" onclick="window.__toggleMed(${idx})">${item.ingenomen ? '☑ Vink uit' : '☐ Vink aan'}</button>
-            <button type="button" class="del-pill" onclick="window.__delMed(${idx})">🗑️ Delete</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderArchive() {
-      document.getElementById('medArchiefCount').textContent = `${archiveList.length} lijsten`;
-      const box = document.getElementById('medArchiefContainer');
-      if (!archiveList.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen gearchiveerde medicatielijsten.</div>';
-        return;
-      }
-      box.innerHTML = archiveList.map((arch, idx) => {
-        const items = Array.isArray(arch.items) ? arch.items : [];
-        const done = items.filter(i => i.ingenomen).length;
-        return `
-          <div class="overview-card">
-            <div class="overview-head">
-              <span>${window.LWApp.esc(arch.datum || 'Onbekende datum')}</span>
-              <span>${done} / ${items.length} ingenomen</span>
-            </div>
-            <div class="overview-main">Gearchiveerd: ${window.LWApp.esc((arch.gearchiveerdOp || '').replace('T', ' ').slice(0, 16))}</div>
-            <div class="overview-sub">${items.map(i => `${i.ingenomen ? '☑' : '☐'} ${i.naam}`).join(' • ') || 'Geen items'}</div>
-            <div class="card-actions-bar">
-              <button type="button" class="now-btn" onclick="window.__medMaakEnBewaarPdf('${window.LWApp.esc(arch.datum || activeDate)}', archiveList[${idx}].items, 'Archief Pro PDF')">📄 Pro PDF naar Firebase</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
 
     function renderPdfs() {
       document.getElementById('medPdfCount').textContent = `${pdfList.length} PDF's`;
       const box = document.getElementById('medPdfContainer');
       if (!pdfList.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen PDF\'s opgeslagen in Firebase.</div>';
+        box.innerHTML = '<div class="overview-card">Nog geen PDF\'s in Firebase.</div>';
         return;
       }
       box.innerHTML = pdfList.map(p => `
@@ -381,75 +755,61 @@
       `).join('');
     }
 
-    async function persistCurrentItems() {
-      await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentItems });
-      renderMedItems();
+    function renderArchive() {
+      document.getElementById('medArchiefCount').textContent = `${archiveList.length} lijsten`;
+      const box = document.getElementById('medArchiefContainer');
+      if (!archiveList.length) {
+        box.innerHTML = '<div class="overview-card">Nog geen gearchiveerde daglijsten.</div>';
+        return;
+      }
+      box.innerHTML = archiveList.map((arch, idx) => {
+        const items = Array.isArray(arch.items) ? arch.items : [];
+        const done = items.filter(i => i.ingenomen).length;
+        return `
+          <div class="overview-card">
+            <div class="overview-head"><span>${window.LWApp.esc(arch.datum)}</span><span>${done}/${items.length}</span></div>
+            <div class="overview-main">Gearchiveerd: ${window.LWApp.esc((arch.gearchiveerdOp || '').replace('T', ' ').slice(0, 16))}</div>
+            <div class="card-actions-bar">
+              <button type="button" class="now-btn" onclick="window.__medMaakEnBewaarPdf('${window.LWApp.esc(arch.datum)}', archiveList[${idx}].items, 'Archief Pro PDF')">📄 Pro PDF naar Firebase</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
-
-    window.__toggleMed = async function(idx) {
-      const item = currentItems[idx];
-      if (!item) return;
-      item.ingenomen = !item.ingenomen;
-      item.tijd = item.ingenomen ? window.LWApp.nowTimeStr() : '';
-      await persistCurrentItems();
-    };
-
-    window.__delMed = async function(idx) {
-      currentItems.splice(idx, 1);
-      await persistCurrentItems();
-    };
 
     window.__medArchiverenEnVernieuwen = async function(showMsg = true, targetDate = null) {
       const dateToArchive = targetDate || activeDate;
-      const itemsToArchive = currentItems.slice();
+      const itemsSnapshot = currentDagItems.slice();
 
-      const archiveEntry = {
+      archiveList.unshift({
         id: 'arch_' + Date.now(),
         datum: dateToArchive,
         gearchiveerdOp: new Date().toISOString(),
-        items: itemsToArchive
-      };
-      archiveList.unshift(archiveEntry);
+        items: itemsSnapshot
+      });
       await window.LWDB.set(DB_ARCHIVE_PATH, archiveList);
-
-      await window.__medMaakEnBewaarPdf(dateToArchive, itemsToArchive, '23:59 Archief Pro PDF');
+      await window.__medMaakEnBewaarPdf(dateToArchive, itemsSnapshot, '23:59 Archief Pro PDF');
 
       const newDay = window.LWApp.todayStr();
       activeDate = newDay;
-      currentItems = [];
-      await window.LWDB.set(activeDbPath(dateToArchive), { datum: dateToArchive, items: [] });
-      await window.LWDB.set(activeDbPath(newDay), { datum: newDay, items: [] });
-
-      renderMedItems();
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, []);
+      await window.LWDB.set(activeDbPath(newDay), { datum: newDay, items: currentDagItems });
+      renderVandaagForm();
       renderArchive();
       if (showMsg) {
-        window.LWApp.showToast(`Lijst ${dateToArchive} gearchiveerd + PDF in Firebase; nieuwe lijst klaar in Vandaag.`);
+        window.LWApp.showToast(`Gearchiveerd + PDF in Firebase; nieuwe daglijst klaar in Vandaag.`);
       }
     };
 
     window.__medStartNieuweDaglijst0000 = async function() {
       const newDay = window.LWApp.todayStr();
       activeDate = newDay;
-      currentItems = [];
-      await window.LWDB.set(activeDbPath(newDay), { datum: newDay, items: [] });
-      renderMedItems();
+      currentDagItems = buildDagItemsFromCatalog(catalogItems, []);
+      await window.LWDB.set(activeDbPath(newDay), { datum: newDay, items: currentDagItems });
+      renderVandaagForm();
       window.__medSub('vandaag');
-      window.LWApp.showToast(`00:00: Nieuwe daglijst (${newDay}) gestart om aan te vinken in Vandaag.`);
+      window.LWApp.showToast(`00:00: Nieuwe daglijst (${newDay}) klaar in Vandaag.`);
     };
-
-    document.getElementById('medAddForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const naam = document.getElementById('medNaamInp').value.trim();
-      const dosering = document.getElementById('medDosInp').value.trim();
-      const blok = document.getElementById('medBlokInp').value;
-      const opmerking = document.getElementById('medOpmInp').value.trim();
-      if (!naam || !dosering) return;
-
-      currentItems.push({ naam, dosering, blok, opmerking, ingenomen: false, tijd: '' });
-      await persistCurrentItems();
-      e.target.reset();
-      window.LWApp.showToast(`"${naam}" toegevoegd aan Vandaag.`);
-    });
 
     setInterval(async () => {
       const now = new Date();
@@ -461,7 +821,6 @@
         window.__lastMed2359 = stamp;
         await window.__medArchiverenEnVernieuwen(true, activeDate);
       }
-
       if (h === 0 && m === 0 && window.__lastMed0000 !== stamp) {
         window.__lastMed0000 = stamp;
         await window.__medStartNieuweDaglijst0000();
@@ -470,17 +829,35 @@
 
     (async function initMed() {
       activeDate = window.LWApp.todayStr();
-      const [todayData, savedArchive, savedPdfs] = await Promise.all([
+      setSelectedBlokken(['Ontbijt']);
+
+      const [savedCat, todayData, savedArchive, savedPdfs] = await Promise.all([
+        window.LWDB.getOnce(DB_CATALOG_PATH),
         window.LWDB.getOnce(activeDbPath(activeDate)),
         window.LWDB.getOnce(DB_ARCHIVE_PATH),
         window.LWDB.getOnce(DB_PDF_PATH)
       ]);
-      currentItems = (todayData && Array.isArray(todayData.items)) ? todayData.items : [];
+
+      if (Array.isArray(savedCat) && savedCat.length) {
+        catalogItems = savedCat;
+      } else {
+        catalogItems = DEFAULT_CATALOG.slice();
+        await window.LWDB.set(DB_CATALOG_PATH, catalogItems);
+      }
+
+      const rawDag = (todayData && Array.isArray(todayData.items)) ? todayData.items : [];
+      currentDagItems = rawDag.length ? rawDag : buildDagItemsFromCatalog(catalogItems, []);
+      if (!rawDag.length) {
+        await window.LWDB.set(activeDbPath(activeDate), { datum: activeDate, items: currentDagItems });
+      }
+
       archiveList = Array.isArray(savedArchive) ? savedArchive : [];
       pdfList = Array.isArray(savedPdfs) ? savedPdfs : [];
-      renderMedItems();
-      renderArchive();
+
+      renderVandaagForm();
+      renderCatalogList();
       renderPdfs();
+      renderArchive();
     })();
   })();
 </script>
