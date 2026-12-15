@@ -3,89 +3,113 @@
   <button type="button" class="now-btn" onclick="window.__taxiToggleVervoerders()">+ / ✕ Vervoerders</button>
 </div>
 
-<div id="tVervoerderManager" class="settings-box" style="display:none; margin-bottom:12px;">
-  <div class="quick-label"><span>Vervoerders in eigen beheer</span></div>
-  <div class="add-inline">
-    <input type="text" id="tNewVervoerder" placeholder="Nieuwe vervoerder (bijv. Comtax)">
-    <button type="button" class="add-btn" onclick="window.__taxiAddVervoerder()">+ Toevoegen</button>
-  </div>
-  <div class="chip-list" id="tVervoerderChips" style="margin-bottom:0;"></div>
+<div class="sub-tabs-4">
+  <button type="button" id="tSubInvoer" class="sub-tab-btn active" onclick="window.__taxiSub('invoer')">➕ Invoer</button>
+  <button type="button" id="tSubVandaag" class="sub-tab-btn" onclick="window.__taxiSub('vandaag')">📅 Vandaag</button>
+  <button type="button" id="tSubOverzicht" class="sub-tab-btn" onclick="window.__taxiSub('overzicht')">📋 Overzicht</button>
+  <button type="button" id="tSubArchief" class="sub-tab-btn" onclick="window.__taxiSub('archief')">🗂️ Archief</button>
 </div>
 
-<div class="quick-label"><span>Vervoerder</span></div>
-<div class="tile-grid" id="tBedrijfTiles"></div>
-
-<form id="tForm">
-  <div class="form-row">
-    <div>
-      <label>Status (Automatisch)</label>
-      <input type="text" id="tStatus" value="Gepland" readonly>
-    </div>
-    <div>
-      <label>Vervoerder</label>
-      <select id="tBedrijf" onchange="window.__taxiHighlightTile()"></select>
-    </div>
+<div id="tViewInvoer">
+  <div id="tEditBanner" class="edit-banner" style="display:none;">
+    <span>✏️ Rit bewerken</span>
+    <button type="button" class="cancel-edit-btn" onclick="window.__taxiCancelEdit()">✕ Annuleer</button>
   </div>
 
-  <div class="form-group">
-    <label>Afspraak datum/tijd (invullen = Gepland)</label>
-    <input type="datetime-local" id="tAfspraak" oninput="window.__taxiUpdateStatus()">
-  </div>
-
-  <div class="form-row">
-    <div>
-      <label>Start datum/tijd (invullen = Onderweg)</label>
-      <input type="datetime-local" id="tStart" oninput="window.__taxiUpdateStatus()">
+  <div id="tVervoerderManager" class="settings-box" style="display:none; margin-bottom:12px;">
+    <div class="quick-label"><span>Vervoerders in eigen beheer</span></div>
+    <div class="add-inline">
+      <input type="text" id="tNewVervoerder" placeholder="Nieuwe vervoerder (bijv. Comtax)">
+      <button type="button" class="add-btn" onclick="window.__taxiAddVervoerder()">+ Toevoegen</button>
     </div>
-    <div>
-      <label>Stop datum/tijd (invullen = Afgerond)</label>
-      <input type="datetime-local" id="tStop" oninput="window.__taxiUpdateStatus()">
+    <div class="chip-list" id="tVervoerderChips" style="margin-bottom:0;"></div>
+  </div>
+
+  <div class="quick-label"><span>Vervoerder</span></div>
+  <div class="tile-grid" id="tBedrijfTiles"></div>
+
+  <form id="tForm">
+    <input type="hidden" id="tEditId" value="">
+    <div class="form-row">
+      <div>
+        <label>Status (Automatisch)</label>
+        <input type="text" id="tStatus" value="Gepland" readonly>
+      </div>
+      <div>
+        <label>Vervoerder</label>
+        <select id="tBedrijf" onchange="window.__taxiHighlightTile()"></select>
+      </div>
     </div>
-  </div>
 
-  <div class="form-row" style="margin-bottom:10px;">
-    <button type="button" onclick="window.__taxiPressStart()" style="width:100%; padding:11px; border:none; border-radius:9px; background:#22c55e; color:#022c22; font-weight:800; font-size:14px; cursor:pointer;">▶ Start (Nu)</button>
-    <button type="button" onclick="window.__taxiPressStop()" style="width:100%; padding:11px; border:none; border-radius:9px; background:#ef4444; color:#ffffff; font-weight:800; font-size:14px; cursor:pointer;">⏹ Stop (Nu)</button>
-  </div>
-
-  <div class="form-group">
-    <label>Route (Zelflerend • bijv. Huis -&gt; Dialyse)</label>
-    <input type="text" id="tRoute" list="tRouteList" placeholder="Typ of kies route, bijv. Huis -> Dialyse" required>
-    <datalist id="tRouteList"></datalist>
-    <div class="verp-suggestions" id="tRouteChips"></div>
-  </div>
-
-  <div class="form-row">
-    <div>
-      <label>GPS adres</label>
-      <input type="text" id="tGpsAdres" placeholder="Wordt gevuld via GPS-knop of typ adres">
+    <div class="form-group">
+      <label>Afspraak datum/tijd (invullen = Gepland)</label>
+      <input type="datetime-local" id="tAfspraak" oninput="window.__taxiUpdateStatus()">
     </div>
-    <div>
-      <label>Tussenstop tijd</label>
-      <input type="time" id="tTussenstopTijd">
+
+    <div class="form-row">
+      <div>
+        <label>Start datum/tijd (invullen = Onderweg)</label>
+        <input type="datetime-local" id="tStart" oninput="window.__taxiUpdateStatus()">
+      </div>
+      <div>
+        <label>Stop datum/tijd (invullen = Afgerond)</label>
+        <input type="datetime-local" id="tStop" oninput="window.__taxiUpdateStatus()">
+      </div>
     </div>
-  </div>
 
-  <div class="form-group" style="margin-top:-4px; margin-bottom:10px;">
-    <button type="button" onclick="window.__taxiFillGps()" style="width:100%; padding:11px; border:1px solid #38bdf8; border-radius:9px; background:#0284c7; color:#ffffff; font-weight:800; font-size:14px; cursor:pointer;">📍 GPS (Vul GPS adres &amp; Tussenstop tijd)</button>
-  </div>
-
-  <div class="form-row">
-    <div>
-      <label>Naam Chauffeur</label>
-      <input type="text" id="tChauffeur" placeholder="Naam chauffeur">
+    <div class="form-row" style="margin-bottom:10px;">
+      <button type="button" onclick="window.__taxiPressStart()" style="width:100%; padding:11px; border:none; border-radius:9px; background:#22c55e; color:#022c22; font-weight:800; font-size:14px; cursor:pointer;">▶ Start (Nu)</button>
+      <button type="button" onclick="window.__taxiPressStop()" style="width:100%; padding:11px; border:none; border-radius:9px; background:#ef4444; color:#ffffff; font-weight:800; font-size:14px; cursor:pointer;">⏹ Stop (Nu)</button>
     </div>
-    <div>
-      <label>Opmerking</label>
-      <input type="text" id="tOpm" placeholder="Bijzonderheden of ritinfo">
+
+    <div class="form-group">
+      <label>Route (Zelflerend • bijv. Huis -&gt; Dialyse)</label>
+      <input type="text" id="tRoute" list="tRouteList" placeholder="Typ of kies route, bijv. Huis -> Dialyse" required>
+      <datalist id="tRouteList"></datalist>
+      <div class="verp-suggestions" id="tRouteChips"></div>
     </div>
-  </div>
 
-  <button type="submit" class="submit-btn">💾 Rit Opslaan</button>
-</form>
+    <div class="form-row">
+      <div>
+        <label>GPS adres</label>
+        <input type="text" id="tGpsAdres" placeholder="Wordt gevuld via GPS-knop of typ adres">
+      </div>
+      <div>
+        <label>Tussenstop tijd</label>
+        <input type="time" id="tTussenstopTijd">
+      </div>
+    </div>
 
-<div class="quick-label" style="margin-top:14px;"><span>Laatste ritten</span></div>
-<div id="tLogsList"></div>
+    <div class="form-group" style="margin-top:-4px; margin-bottom:10px;">
+      <button type="button" onclick="window.__taxiFillGps()" style="width:100%; padding:11px; border:1px solid #38bdf8; border-radius:9px; background:#0284c7; color:#ffffff; font-weight:800; font-size:14px; cursor:pointer;">📍 GPS (Vul GPS adres &amp; Tussenstop tijd)</button>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Naam Chauffeur</label>
+        <input type="text" id="tChauffeur" placeholder="Naam chauffeur">
+      </div>
+      <div>
+        <label>Opmerking</label>
+        <input type="text" id="tOpm" placeholder="Bijzonderheden of ritinfo">
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn" id="tSaveBtn">💾 Rit Opslaan</button>
+  </form>
+</div>
+
+<div id="tViewVandaag" style="display:none;">
+  <div id="tVandaagList"></div>
+</div>
+
+<div id="tViewOverzicht" style="display:none;">
+  <div id="tOverzichtList"></div>
+</div>
+
+<div id="tViewArchief" style="display:none;">
+  <div id="tArchiefList"></div>
+</div>
 
 <script>
   (function() {
@@ -94,7 +118,14 @@
     let routesLijst = [];
     let cfg = Object.assign({}, window.LWApp.defaultConfig);
 
-    function computeStatus() {
+    function calcRitStatus(r) {
+      if ((r.stop || '').trim()) return 'Afgerond';
+      if ((r.start || '').trim()) return 'Onderweg';
+      if ((r.afspraak || '').trim()) return 'Gepland';
+      return r.status || 'Gepland';
+    }
+
+    function computeFormStatus() {
       const stopVal = (document.getElementById('tStop').value || '').trim();
       const startVal = (document.getElementById('tStart').value || '').trim();
       const afspraakVal = (document.getElementById('tAfspraak').value || '').trim();
@@ -105,8 +136,17 @@
       return 'Gepland';
     }
 
+    window.__taxiSub = function(tab) {
+      ['invoer', 'vandaag', 'overzicht', 'archief'].forEach(t => {
+        const cap = t[0].toUpperCase() + t.slice(1);
+        document.getElementById('tSub' + cap).classList.toggle('active', t === tab);
+        document.getElementById('tView' + cap).style.display = t === tab ? 'block' : 'none';
+      });
+      renderLists();
+    };
+
     window.__taxiUpdateStatus = function() {
-      const st = computeStatus();
+      const st = computeFormStatus();
       const el = document.getElementById('tStatus');
       el.value = st;
       if (st === 'Afgerond') {
@@ -141,7 +181,6 @@
 
       if (!navigator.geolocation) {
         gpsInput.value = 'GPS niet beschikbaar op dit apparaat';
-        window.__taxiUpdateStatus();
         return;
       }
 
@@ -172,6 +211,7 @@
     };
 
     window.__taxiToggleVervoerders = function() {
+      window.__taxiSub('invoer');
       const box = document.getElementById('tVervoerderManager');
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
       renderVervoerderChips();
@@ -272,36 +312,101 @@
       }
     }
 
-    function renderLogs() {
-      const box = document.getElementById('tLogsList');
-      if (!ritten.length) {
-        box.innerHTML = '<div class="overview-card">Nog geen taxiritten opgeslagen.</div>';
-        return;
-      }
-      box.innerHTML = ritten.map((r, idx) => {
-        const isPrive = r.bedrijf === 'Prive' || /luuk|jenny/i.test(r.chauffeur || '');
-        return `
-          <div class="overview-card" style="${isPrive ? 'border-color:#f59e0b;' : ''}">
-            <div class="overview-head">
-              <span>${window.LWApp.esc(r.bedrijf)} • ${window.LWApp.esc(r.status)}</span>
-              <span>${window.LWApp.esc((r.start || r.afspraak || '').replace('T', ' '))}</span>
-            </div>
-            <div class="overview-main">Route: ${window.LWApp.esc(r.route || r.naar || '-')}</div>
-            <div class="overview-sub">Chauffeur: ${window.LWApp.esc(r.chauffeur || '-')}${r.stop ? ' • Stop: ' + window.LWApp.esc(r.stop.replace('T', ' ')) : ''}</div>
-            ${r.gpsAdres ? `<div class="overview-sub">📍 GPS: ${window.LWApp.esc(r.gpsAdres)}${r.tussenstopTijd ? ' • Tussenstop: ' + window.LWApp.esc(r.tussenstopTijd) : ''}</div>` : (r.tussenstopTijd ? `<div class="overview-sub">⏱️ Tussenstop tijd: ${window.LWApp.esc(r.tussenstopTijd)}</div>` : '')}
-            ${r.opmerking ? `<div class="overview-sub">✎ ${window.LWApp.esc(r.opmerking)}</div>` : ''}
-            <div class="card-actions-bar">
-              <button type="button" class="del-pill" onclick="window.__taxiDel(${idx})">🗑️ Delete</button>
-            </div>
+    function ritCardHtml(r, idx) {
+      const st = calcRitStatus(r);
+      const cls = st === 'Afgerond' ? 'st-afgerond' : (st === 'Onderweg' ? 'st-bezig' : 'st-gepland');
+      const isPrive = r.bedrijf === 'Prive' || /luuk|jenny/i.test(r.chauffeur || '');
+      const datumTijd = (r.start || r.afspraak || '').replace('T', ' ');
+      return `
+        <div class="overview-card" style="${isPrive ? 'border-color:#f59e0b;' : ''}">
+          <div class="overview-head">
+            <span>${window.LWApp.esc(r.bedrijf)} • ${window.LWApp.esc(datumTijd)}</span>
+            <span class="auto-status-pill ${cls}">${window.LWApp.esc(st)}</span>
           </div>
-        `;
-      }).join('');
+          <div class="overview-main">Route: ${window.LWApp.esc(r.route || r.naar || '-')}</div>
+          <div class="overview-sub">Chauffeur: ${window.LWApp.esc(r.chauffeur || '-')}${r.afspraak ? ' • Afspraak: ' + window.LWApp.esc(r.afspraak.replace('T', ' ')) : ''}${r.stop ? ' • Stop: ' + window.LWApp.esc(r.stop.replace('T', ' ')) : ''}</div>
+          ${r.gpsAdres ? `<div class="overview-sub">📍 GPS: ${window.LWApp.esc(r.gpsAdres)}${r.tussenstopTijd ? ' • Tussenstop: ' + window.LWApp.esc(r.tussenstopTijd) : ''}</div>` : (r.tussenstopTijd ? `<div class="overview-sub">⏱️ Tussenstop tijd: ${window.LWApp.esc(r.tussenstopTijd)}</div>` : '')}
+          ${r.opmerking ? `<div class="overview-sub">✎ ${window.LWApp.esc(r.opmerking)}</div>` : ''}
+          <div class="card-actions-bar">
+            <button type="button" class="edit-pill" onclick="window.__taxiEdit(${idx})">✏️ Bewerken</button>
+            <button type="button" class="del-pill" onclick="window.__taxiDel(${idx})">🗑️ Delete</button>
+          </div>
+        </div>
+      `;
     }
 
+    function renderLists() {
+      const today = window.LWApp.todayStr();
+
+      const vandaagItems = ritten
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => {
+          const st = calcRitStatus(r);
+          if (st === 'Afgerond') return false;
+          const baseDate = (r.start || r.afspraak || '').slice(0, 10);
+          return baseDate === today || st === 'Onderweg';
+        });
+
+      const archiefItems = ritten
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => calcRitStatus(r) === 'Afgerond');
+
+      document.getElementById('tVandaagList').innerHTML = vandaagItems.length
+        ? vandaagItems.map(({ r, idx }) => ritCardHtml(r, idx)).join('')
+        : '<div class="overview-card">Geen geplande of lopende ritten voor vandaag.</div>';
+
+      document.getElementById('tOverzichtList').innerHTML = ritten.length
+        ? ritten.map((r, idx) => ritCardHtml(r, idx)).join('')
+        : '<div class="overview-card">Nog geen taxiritten opgeslagen.</div>';
+
+      document.getElementById('tArchiefList').innerHTML = archiefItems.length
+        ? archiefItems.map(({ r, idx }) => ritCardHtml(r, idx)).join('')
+        : '<div class="overview-card">Nog geen afgeronde ritten in het archief.</div>';
+    }
+
+    window.__taxiEdit = function(idx) {
+      const r = ritten[idx];
+      if (!r) return;
+      document.getElementById('tEditId').value = String(idx);
+      if (r.bedrijf) {
+        if (!cfg.taxiBedrijven.includes(r.bedrijf)) {
+          cfg.taxiBedrijven.push(r.bedrijf);
+          renderVervoerderControls();
+        }
+        document.getElementById('tBedrijf').value = r.bedrijf;
+        window.__taxiHighlightTile();
+      }
+      document.getElementById('tAfspraak').value = r.afspraak || '';
+      document.getElementById('tStart').value = r.start || '';
+      document.getElementById('tStop').value = r.stop || '';
+      document.getElementById('tRoute').value = r.route || r.naar || '';
+      document.getElementById('tGpsAdres').value = r.gpsAdres || '';
+      document.getElementById('tTussenstopTijd').value = r.tussenstopTijd || '';
+      document.getElementById('tChauffeur').value = r.chauffeur || '';
+      document.getElementById('tOpm').value = r.opmerking || '';
+      window.__taxiUpdateStatus();
+      document.getElementById('tEditBanner').style.display = 'flex';
+      document.getElementById('tSaveBtn').textContent = '💾 Wijziging Opslaan';
+      window.__taxiSub('invoer');
+    };
+
+    window.__taxiCancelEdit = function() {
+      document.getElementById('tEditId').value = '';
+      document.getElementById('tEditBanner').style.display = 'none';
+      document.getElementById('tSaveBtn').textContent = '💾 Rit Opslaan';
+      document.getElementById('tForm').reset();
+      if (cfg.taxiBedrijven && cfg.taxiBedrijven.length) {
+        document.getElementById('tBedrijf').value = cfg.taxiBedrijven[0];
+        window.__taxiHighlightTile();
+      }
+      window.__taxiUpdateStatus();
+    };
+
     window.__taxiDel = async function(idx) {
+      if (!confirm('Deze rit definitief verwijderen?')) return;
       ritten.splice(idx, 1);
       await window.LWDB.set('taxi/ritten', ritten);
-      renderLogs();
+      renderLists();
       window.LWApp.showToast('Rit verwijderd.');
     };
 
@@ -325,16 +430,17 @@
         opmerking: document.getElementById('tOpm').value.trim()
       };
 
-      ritten.unshift(item);
+      const editIdx = document.getElementById('tEditId').value;
+      if (editIdx !== '') {
+        ritten[Number(editIdx)] = item;
+      } else {
+        ritten.unshift(item);
+      }
+
+      ritten.sort((a, b) => ((b.start || b.afspraak || '').localeCompare(a.start || a.afspraak || '')));
       await window.LWDB.set('taxi/ritten', ritten);
-      renderLogs();
-      document.getElementById('tRoute').value = '';
-      document.getElementById('tGpsAdres').value = '';
-      document.getElementById('tTussenstopTijd').value = '';
-      document.getElementById('tChauffeur').value = '';
-      document.getElementById('tOpm').value = '';
-      document.getElementById('tStop').value = '';
-      window.__taxiUpdateStatus();
+      window.__taxiCancelEdit();
+      renderLists();
       window.LWApp.showToast(`Rit "${item.route}" (${item.status}) opgeslagen.`);
     });
 
@@ -357,7 +463,7 @@
       renderVervoerderControls();
       renderRoutes();
       window.__taxiUpdateStatus();
-      renderLogs();
+      renderLists();
     })();
   })();
 </script>
