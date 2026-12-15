@@ -1,0 +1,145 @@
+<div class="section-title">
+  <span>💊 Medicatie</span>
+  <button type="button" class="now-btn" onclick="window.__medArchiverenEnVernieuwen(true)">23:59 Archief &amp; 00:00 Daglijst</button>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head">
+    <span id="medDatumLabel">DAGLIJST</span>
+    <span id="medTellerLabel">0 / 0 ingenomen</span>
+  </div>
+  <div class="overview-sub">Opgeslagen invoer blijft vandaag op het scherm staan. Om 23:59 gaat de daglijst naar het archief en om 00:00 start een nieuwe daglijst.</div>
+</div>
+
+<form id="medAddForm" class="settings-box">
+  <div class="form-row">
+    <div><label>Medicijnnaam</label><input type="text" id="medNaamInp" placeholder="Bijv. Sevelameer" required></div>
+    <div><label>Dosering / Inname</label><input type="text" id="medDosInp" placeholder="Bijv. 800 mg • 2 stuks" required></div>
+  </div>
+  <div class="form-row">
+    <div>
+      <label>Moment</label>
+      <select id="medBlokInp">
+        <option value="Ontbijt">Ontbijt</option>
+        <option value="Lunch">Lunch</option>
+        <option value="Avondeten">Avondeten</option>
+        <option value="Vaste tijden">Vaste tijden</option>
+      </select>
+    </div>
+    <div><label>Opmerking</label><input type="text" id="medOpmInp" placeholder="Optioneel"></div>
+  </div>
+  <button type="submit" class="submit-btn">+ Medicatie Opslaan op Daglijst</button>
+</form>
+
+<div id="medLijstContainer"></div>
+
+<script>
+  (function() {
+    const TODAY = window.LWApp.todayStr();
+    const DB_ACTIVE_PATH = `medicatie/daglijst/${TODAY}`;
+    const DB_ARCHIVE_PATH = 'medicatie/archief';
+    let currentItems = [];
+
+    document.getElementById('medDatumLabel').textContent = 'DAGLIJST: ' + TODAY;
+
+    function renderMedItems() {
+      const box = document.getElementById('medLijstContainer');
+      const doneCount = currentItems.filter(i => i.ingenomen).length;
+      document.getElementById('medTellerLabel').textContent = `${doneCount} / ${currentItems.length} ingenomen`;
+
+      if (!currentItems.length) {
+        box.innerHTML = '<div class="overview-card">Nog geen medicijnen op de daglijst voor vandaag.</div>';
+        return;
+      }
+
+      box.innerHTML = currentItems.map((item, idx) => `
+        <div class="overview-card" style="${item.ingenomen ? 'border-color:#22c55e;' : ''}">
+          <div class="overview-head">
+            <span>${window.LWApp.esc(item.blok)} ${item.tijd ? '• ' + window.LWApp.esc(item.tijd) : ''}</span>
+            <span style="color:${item.ingenomen ? '#4ade80' : '#fbbf24'};">${item.ingenomen ? '☑ Ingenomen' : '☐ Te nemen'}</span>
+          </div>
+          <div class="overview-main">${window.LWApp.esc(item.naam)}</div>
+          <div class="overview-sub">${window.LWApp.esc(item.dosering)}${item.opmerking ? ' • ' + window.LWApp.esc(item.opmerking) : ''}</div>
+          <div class="card-actions-bar">
+            <button type="button" class="now-btn" onclick="window.__toggleMed(${idx})">${item.ingenomen ? 'Markeer Te nemen' : 'Vink af Ingenomen'}</button>
+            <button type="button" class="del-pill" onclick="window.__delMed(${idx})">🗑️ Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function persistCurrentItems() {
+      await window.LWDB.set(DB_ACTIVE_PATH, { datum: TODAY, items: currentItems });
+      renderMedItems();
+    }
+
+    window.__toggleMed = async function(idx) {
+      const item = currentItems[idx];
+      if (!item) return;
+      item.ingenomen = !item.ingenomen;
+      item.tijd = item.ingenomen ? window.LWApp.nowTimeStr() : '';
+      await persistCurrentItems();
+    };
+
+    window.__delMed = async function(idx) {
+      currentItems.splice(idx, 1);
+      await persistCurrentItems();
+    };
+
+    window.__medArchiverenEnVernieuwen = async function(showMsg = true, archiveDate = TODAY) {
+      await window.LWDB.push(DB_ARCHIVE_PATH, {
+        datum: archiveDate,
+        gearchiveerdOp: new Date().toISOString(),
+        items: currentItems
+      });
+      currentItems = [];
+      await window.LWDB.set(`medicatie/daglijst/${archiveDate}`, { datum: archiveDate, items: [] });
+      await window.LWDB.set(DB_ACTIVE_PATH, { datum: TODAY, items: [] });
+      renderMedItems();
+      if (showMsg) {
+        window.LWApp.showToast(`Daglijst ${archiveDate} gearchiveerd; nieuwe daglijst gestart.`);
+      }
+    };
+
+    document.getElementById('medAddForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const naam = document.getElementById('medNaamInp').value.trim();
+      const dosering = document.getElementById('medDosInp').value.trim();
+      const blok = document.getElementById('medBlokInp').value;
+      const opmerking = document.getElementById('medOpmInp').value.trim();
+      if (!naam || !dosering) return;
+
+      currentItems.push({ naam, dosering, blok, opmerking, ingenomen: false, tijd: '' });
+      await persistCurrentItems();
+      e.target.reset();
+      window.LWApp.showToast(`"${naam}" toegevoegd en blijft vandaag staan.`);
+    });
+
+    setInterval(() => {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const stamp = `${window.LWApp.todayStr()}_${h}:${m}`;
+      if (h === 23 && m === 59 && window.__lastMed2359 !== stamp) {
+        window.__lastMed2359 = stamp;
+        window.LWDB.push(DB_ARCHIVE_PATH, {
+          datum: window.LWApp.todayStr(),
+          gearchiveerdOp: now.toISOString(),
+          items: currentItems
+        });
+        window.LWApp.showToast('23:59: Medicatiedaglijst gearchiveerd.');
+      }
+      if (h === 0 && m === 0 && window.__lastMed0000 !== stamp) {
+        window.__lastMed0000 = stamp;
+        currentItems = [];
+        persistCurrentItems();
+        window.LWApp.showToast('00:00: Nieuwe daglijst medicatie gestart.');
+      }
+    }, 30000);
+
+    window.LWDB.getOnce(DB_ACTIVE_PATH).then((data) => {
+      currentItems = (data && Array.isArray(data.items)) ? data.items : [];
+      renderMedItems();
+    });
+  })();
+</script>

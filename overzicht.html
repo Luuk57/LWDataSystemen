@@ -1,0 +1,73 @@
+<div class="section-title">
+  <span>📊 Overzicht (Firebase)</span>
+  <button type="button" class="now-btn" onclick="window.__loadOverzicht()">🔄 Ververs</button>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head"><span>💧 Vocht Vandaag</span><span id="ovVochtPct">0%</span></div>
+  <div class="overview-main" id="ovVochtMain">0 / 1000 ml</div>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head"><span>💊 Medicatie Vandaag</span><span id="ovMedCount">0 / 0</span></div>
+  <div class="overview-main" id="ovMedMain">Nog geen medicijnen ingevuld vandaag</div>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head"><span>🏥 Laatste Dialyse</span><span id="ovDiaType">-</span></div>
+  <div class="overview-main" id="ovDiaMain">Nog geen dialysesessie opgeslagen</div>
+  <div class="overview-sub" id="ovDiaSub">-</div>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head"><span>❤️ Laatste Bloeddruk</span><span id="ovBdTijd">-</span></div>
+  <div class="overview-main" id="ovBdMain">Nog geen meting opgeslagen</div>
+</div>
+
+<div class="overview-card">
+  <div class="overview-head"><span>🚕 Laatste Taxirit</span><span id="ovTaxiBedrijf">-</span></div>
+  <div class="overview-main" id="ovTaxiMain">Nog geen taxirit opgeslagen</div>
+</div>
+
+<script>
+  (function() {
+    window.__loadOverzicht = async function() {
+      const today = window.LWApp.todayStr();
+      const vStats = await window.LWApp.refreshVochtHeaderFromDB();
+      const pct = Math.min(100, Math.round((vStats.used / (vStats.limiet || 1000)) * 100));
+      document.getElementById('ovVochtPct').textContent = pct + '%';
+      document.getElementById('ovVochtMain').textContent = `${vStats.used} / ${vStats.limiet} ml`;
+
+      const medData = await window.LWDB.getOnce(`medicatie/daglijst/${today}`);
+      const medItems = (medData && Array.isArray(medData.items)) ? medData.items : [];
+      const done = medItems.filter(i => i.ingenomen).length;
+      document.getElementById('ovMedCount').textContent = `${done} / ${medItems.length}`;
+      document.getElementById('ovMedMain').textContent = medItems.length
+        ? `${done} van ${medItems.length} medicijnen ingenomen`
+        : 'Nog geen medicijnen op daglijst vandaag';
+
+      const sessies = (await window.LWDB.getOnce('dialyse/sessies')) || [];
+      if (sessies.length) {
+        const d = sessies[0];
+        document.getElementById('ovDiaType').textContent = d.typeSess || 'Dag';
+        document.getElementById('ovDiaMain').textContent = `UF Advies: ${d.ufAdvies || '-'} L • UF Ingest.: ${d.ufIngesteld || '-'} L`;
+        document.getElementById('ovDiaSub').textContent = `Start: ${(d.start || '').replace('T',' ')} | Kant ${d.kant ?? '-'}, Bed ${d.bed ?? '-'}`;
+      }
+
+      const bdLogs = (await window.LWDB.getOnce('bloeddruk/logs')) || [];
+      if (bdLogs.length) {
+        const b = bdLogs[0];
+        document.getElementById('ovBdTijd').textContent = `${b.datum} ${b.tijd}`;
+        document.getElementById('ovBdMain').textContent = `${b.boven}/${b.onder} mmHg • ❤️ ${b.hartslag}`;
+      }
+
+      const ritten = (await window.LWDB.getOnce('taxi/ritten')) || [];
+      if (ritten.length) {
+        const t = ritten[0];
+        document.getElementById('ovTaxiBedrijf').textContent = t.bedrijf || '-';
+        document.getElementById('ovTaxiMain').textContent = `Naar: ${t.naar || '-'} (${t.status || '-'})`;
+      }
+    };
+    window.__loadOverzicht();
+  })();
+</script>

@@ -1,0 +1,454 @@
+<div class="section-title">
+  <span>🏥 Dialyse</span>
+  <button type="button" class="now-btn" onclick="window.__diaSetNow()">Start = Nu</button>
+</div>
+
+<div class="sub-tabs-4">
+  <button type="button" id="dSubInvoer" class="sub-tab-btn active" onclick="window.__diaSub('invoer')">➕ Invoer</button>
+  <button type="button" id="dSubVandaag" class="sub-tab-btn" onclick="window.__diaSub('vandaag')">📅 Vandaag</button>
+  <button type="button" id="dSubOverzicht" class="sub-tab-btn" onclick="window.__diaSub('overzicht')">📋 Overzicht</button>
+  <button type="button" id="dSubArchief" class="sub-tab-btn" onclick="window.__diaSub('archief')">🗂️ Archief</button>
+</div>
+
+<div id="dViewInvoer">
+  <div id="dEditBanner" class="edit-banner" style="display:none;">
+    <span>✏️ Dialyseregel bewerken</span>
+    <button type="button" class="cancel-edit-btn" onclick="window.__diaCancelEdit()">✕ Annuleer</button>
+  </div>
+
+  <div class="dag-nacht-balk">
+    <button type="button" id="dBtnDag" class="dag-nacht-btn active" onclick="window.__diaSetType('Dag')">☀️ Dag (+4u • +0.6 L)</button>
+    <button type="button" id="dBtnNacht" class="dag-nacht-btn" onclick="window.__diaSetType('Nacht')">🌙 Nacht (+7,5u • +0.3 L)</button>
+  </div>
+
+  <div class="uf-card">
+    <div>
+      <div style="font-size:12px; color:var(--muted); font-weight:700;" id="dUfTitle">UF ADVIES (Pre - Droog + 0.6)</div>
+      <div style="font-size:12px; color:var(--muted);" id="dUfSub">Vul pre-gewicht in voor berekening</div>
+    </div>
+    <div id="dUfBadge" class="uf-value uf-green">-- L</div>
+  </div>
+
+  <form id="dForm">
+    <input type="hidden" id="dEditId" value="">
+    <div class="form-row">
+      <div>
+        <label>Herhaling</label>
+        <select id="dHerhaling" onchange="window.__diaToggleEind()">
+          <option value="Geen" selected>Geen</option>
+          <option value="Elke dag">Elke dag</option>
+          <option value="Om de dag">Om de dag</option>
+          <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+          <option value="Di-Do-Za">Di-Do-Za</option>
+        </select>
+      </div>
+      <div id="dEindWrap" style="opacity:0.55;">
+        <label>Einddatum herhaling</label>
+        <input type="date" id="dEinddatum">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div><label>Auto Status</label><input type="text" id="dStatus" value="Gepland" readonly></div>
+      <div><label>Afspraak datum/tijd</label><input type="datetime-local" id="dAfspraak" oninput="window.__diaSyncStart()"></div>
+    </div>
+
+    <div class="form-row">
+      <div><label>Start datum/tijd</label><input type="datetime-local" id="dStart" oninput="window.__diaRecalcStop()"></div>
+      <div><label>Stop datum/tijd (Auto)</label><input type="datetime-local" id="dStop" oninput="window.__diaUpdateStatus()"></div>
+    </div>
+
+    <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+      <div><label>Pre gewicht (kg)</label><input type="number" step="0.01" id="dPre" placeholder="112.4" oninput="window.__diaCalcUf()"></div>
+      <div><label>Droog gewicht</label><input type="number" step="0.01" id="dDroog" value="109.0" oninput="window.__diaCalcUf()"></div>
+      <div><label>Post gewicht</label><input type="number" step="0.01" id="dPost" placeholder="109.2" oninput="window.__diaCalcUf()"></div>
+    </div>
+
+    <div class="form-row">
+      <div><label>UF Ingesteld (Auto = UF Advies)</label><input type="number" step="0.01" id="dUfIn" placeholder="Automatisch" oninput="this.dataset.manual='1'"></div>
+      <div><label>UF Werkelijk (Pre - Post)</label><input type="number" step="0.01" id="dUfUit" placeholder="Pre - Post" oninput="this.dataset.manual='1'"></div>
+    </div>
+
+    <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+      <div><label>Kant (nummer)</label><input type="number" step="1" id="dKant" value="1"></div>
+      <div><label>Bed (nummer)</label><input type="number" step="1" id="dBed" value="2"></div>
+      <div><label>Machine (nummer)</label><input type="number" step="1" id="dMachine" placeholder="Nr"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Verpleging (Zelflerend • meerdere keuzes)</label>
+      <div class="verp-box">
+        <div class="verp-selected-tags" id="dVerpTags"></div>
+        <div class="add-inline" style="margin-bottom:0;">
+          <input type="text" id="dVerpInput" placeholder="Typ naam of kies hieronder..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.__diaAddVerp();}">
+          <button type="button" class="add-btn" onclick="window.__diaAddVerp()">+ Voeg toe</button>
+        </div>
+        <div class="verp-suggestions" id="dVerpSugs"></div>
+      </div>
+    </div>
+
+    <div class="check-row">
+      <label class="check-box"><input type="checkbox" id="dFrag2500"> Fragmin 2500</label>
+      <label class="check-box"><input type="checkbox" id="dFrag5000"> Fragmin 5000</label>
+    </div>
+
+    <div class="form-row">
+      <div><label>Epo</label><input type="text" id="dEpo" placeholder="Bijv. 4000 IE"></div>
+      <div><label>Venofer</label><input type="text" id="dVenofer" placeholder="Bijv. 100 mg"></div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Shuntflow meting</label>
+        <select id="dShuntMeting"><option value="">Geen</option><option value="Uitgevoerd">Uitgevoerd</option></select>
+      </div>
+      <div><label>Shuntflow resultaat (ml/min)</label><input type="text" id="dShuntRes" placeholder="Bijv. 1150"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Verslag / Bijzonderheden</label>
+      <textarea id="dVerslag" rows="2" placeholder="Bijv. Goed verlopen"></textarea>
+    </div>
+
+    <button type="submit" class="submit-btn" id="dSaveBtn">💾 Dialyse Opslaan</button>
+  </form>
+</div>
+
+<div id="dViewVandaag" style="display:none;"><div id="dVandaagList"></div></div>
+<div id="dViewOverzicht" style="display:none;"><div id="dOverzichtList"></div></div>
+<div id="dViewArchief" style="display:none;"><div id="dArchiefList"></div></div>
+
+<script>
+  (function() {
+    let typeSess = 'Dag';
+    let sessies = [];
+    let verpLijst = [];
+    let selectedVerp = [];
+    let cfg = window.LWApp.defaultConfig;
+
+    function calcStatus(startStr, stopStr) {
+      const now = Date.now();
+      if (stopStr) {
+        const stopMs = new Date(stopStr).getTime();
+        if (!isNaN(stopMs) && now >= stopMs + 4 * 3600000) return 'Afgerond';
+      }
+      if (startStr) {
+        const startMs = new Date(startStr).getTime();
+        if (!isNaN(startMs) && now >= startMs) return 'Bezig';
+      }
+      return 'Gepland';
+    }
+
+    function fmtLocalDt(dt) {
+      const p = n => (n < 10 ? '0' + n : n);
+      return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}T${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    }
+
+    window.__diaSetNow = function() {
+      const now = window.LWApp.nowDateTimeLocalStr();
+      document.getElementById('dAfspraak').value = now;
+      document.getElementById('dStart').value = now;
+      window.__diaRecalcStop();
+    };
+
+    window.__diaSub = function(tab) {
+      ['invoer','vandaag','overzicht','archief'].forEach(t => {
+        document.getElementById('dSub' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+        document.getElementById('dView' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+      });
+      renderLists();
+    };
+
+    window.__diaSetType = function(t) {
+      typeSess = t === 'Nacht' ? 'Nacht' : 'Dag';
+      document.getElementById('dBtnDag').classList.toggle('active', typeSess === 'Dag');
+      document.getElementById('dBtnNacht').classList.toggle('active', typeSess === 'Nacht');
+      document.getElementById('dUfTitle').textContent = `UF ADVIES (Pre - Droog + ${typeSess === 'Nacht' ? '0.3' : '0.6'})`;
+      window.__diaRecalcStop();
+      window.__diaCalcUf();
+    };
+
+    window.__diaToggleEind = function() {
+      const h = document.getElementById('dHerhaling').value;
+      const w = document.getElementById('dEindWrap');
+      const e = document.getElementById('dEinddatum');
+      w.style.opacity = h === 'Geen' ? '0.55' : '1';
+      e.required = h !== 'Geen';
+    };
+
+    window.__diaSyncStart = function() {
+      const a = document.getElementById('dAfspraak').value;
+      if (a) document.getElementById('dStart').value = a;
+      window.__diaRecalcStop();
+    };
+
+    window.__diaRecalcStop = function() {
+      const s = document.getElementById('dStart').value;
+      if (s) {
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) {
+          const uren = typeSess === 'Nacht' ? 7.5 : 4.0;
+          document.getElementById('dStop').value = fmtLocalDt(new Date(dt.getTime() + uren * 3600000));
+        }
+      }
+      window.__diaUpdateStatus();
+    };
+
+    window.__diaUpdateStatus = function() {
+      document.getElementById('dStatus').value = calcStatus(
+        document.getElementById('dStart').value,
+        document.getElementById('dStop').value
+      );
+    };
+
+    window.__diaCalcUf = function() {
+      const pre = parseFloat(document.getElementById('dPre').value);
+      const droog = parseFloat(document.getElementById('dDroog').value) || cfg.droogGewicht || 109.0;
+      const post = parseFloat(document.getElementById('dPost').value);
+      const badge = document.getElementById('dUfBadge');
+      const sub = document.getElementById('dUfSub');
+      const ufIn = document.getElementById('dUfIn');
+      const ufUit = document.getElementById('dUfUit');
+      const toeslag = typeSess === 'Nacht' ? 0.3 : 0.6;
+
+      if (isNaN(pre) || pre <= 0) {
+        badge.textContent = '-- L';
+        badge.className = 'uf-value uf-green';
+        sub.textContent = 'Vul pre-gewicht in voor berekening';
+        return;
+      }
+
+      const ufAdv = Math.round(((pre - droog) + toeslag) * 100) / 100;
+      badge.textContent = ufAdv.toFixed(2) + ' L';
+      sub.textContent = `Verschil: ${(pre - droog).toFixed(2)} kg + ${toeslag.toFixed(2)} L (${typeSess})`;
+      badge.className = 'uf-value ' + (ufAdv >= 4.5 ? 'uf-red' : (ufAdv >= 4.0 ? 'uf-orange' : 'uf-green'));
+
+      if (!ufIn.dataset.manual) ufIn.value = ufAdv.toFixed(2);
+      if (!ufUit.dataset.manual) {
+        ufUit.value = (!isNaN(post) && post > 0) ? (Math.round((pre - post) * 100) / 100).toFixed(2) : '';
+      }
+    };
+
+    function renderVerp() {
+      document.getElementById('dVerpTags').innerHTML = selectedVerp.map((n, i) =>
+        `<span class="verp-tag">${window.LWApp.esc(n)} <button type="button" onclick="window.__diaRemVerp(${i})">×</button></span>`
+      ).join('');
+      document.getElementById('dVerpSugs').innerHTML = verpLijst.map(n => {
+        const act = selectedVerp.some(s => s.toLowerCase() === n.toLowerCase());
+        return `<button type="button" class="verp-sug-btn ${act ? 'active' : ''}" onclick="window.__diaTogVerp('${window.LWApp.esc(n).replace(/'/g,"\'")}')">${act ? '✓ ' : '+ '}${window.LWApp.esc(n)}</button>`;
+      }).join('');
+    }
+
+    window.__diaTogVerp = function(n) {
+      const idx = selectedVerp.findIndex(s => s.toLowerCase() === n.toLowerCase());
+      if (idx >= 0) selectedVerp.splice(idx, 1); else selectedVerp.push(n);
+      renderVerp();
+    };
+    window.__diaRemVerp = function(i) { selectedVerp.splice(i, 1); renderVerp(); };
+    window.__diaAddVerp = async function() {
+      const inp = document.getElementById('dVerpInput');
+      const parts = inp.value.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+      parts.forEach(p => {
+        if (!selectedVerp.some(s => s.toLowerCase() === p.toLowerCase())) selectedVerp.push(p);
+        if (!verpLijst.some(v => v.toLowerCase() === p.toLowerCase())) verpLijst.push(p);
+      });
+      inp.value = '';
+      verpLijst.sort((a,b) => a.localeCompare(b));
+      await window.LWDB.set('dialyse/verpleging', verpLijst);
+      renderVerp();
+    };
+
+    function buildHerhalingDates(startDt, herh, eindStr) {
+      if (herh === 'Geen' || !eindStr) return [startDt];
+      const endDt = new Date(eindStr + 'T23:59:59');
+      if (isNaN(endDt.getTime()) || endDt < startDt) return [startDt];
+      const out = [];
+      const cur = new Date(startDt.getTime());
+      let guard = 0;
+      while (cur <= endDt && guard < 366) {
+        const dow = cur.getDay();
+        const ok = herh === 'Elke dag' || herh === 'Om de dag' ||
+          (herh === 'Ma-Wo-Vrij' && (dow === 1 || dow === 3 || dow === 5)) ||
+          (herh === 'Di-Do-Za' && (dow === 2 || dow === 4 || dow === 6));
+        if (ok) out.push(new Date(cur.getTime()));
+        cur.setDate(cur.getDate() + (herh === 'Om de dag' ? 2 : 1));
+        guard++;
+      }
+      return out.length ? out : [startDt];
+    }
+
+    function cardHtml(s) {
+      const st = calcStatus(s.start, s.stop);
+      const cls = st === 'Afgerond' ? 'st-afgerond' : (st === 'Bezig' ? 'st-bezig' : 'st-gepland');
+      return `
+        <div class="overview-card">
+          <div class="overview-head">
+            <span>${window.LWApp.esc(s.typeSess)} • ${window.LWApp.esc((s.start || '').replace('T',' '))}</span>
+            <span class="auto-status-pill ${cls}">${st}</span>
+          </div>
+          <div class="overview-main">Stop: ${window.LWApp.esc((s.stop || '').replace('T',' '))}</div>
+          <div class="overview-sub">Kant: ${s.kant ?? '-'} | Bed: ${s.bed ?? '-'}${s.machine !== '' && s.machine !== undefined ? ' | Mach: ' + s.machine : ''} | Pre: ${s.pre || '-'} kg | Post: ${s.post || '-'} kg</div>
+          <div class="overview-sub">UF Advies: ${s.ufAdvies || '-'} L | UF Ingest.: ${s.ufIngesteld || '-'} L | UF Werk.: ${s.ufWerkelijk || '-'} L</div>
+          ${s.verpleging ? `<div class="overview-sub">👩‍⚕️ ${window.LWApp.esc(s.verpleging)}</div>` : ''}
+          <div class="card-actions-bar">
+            <button type="button" class="edit-pill" onclick="window.__diaEdit('${s.id}')">✏️ Bewerken</button>
+            <button type="button" class="del-pill" onclick="window.__diaDel('${s.id}')">🗑️ Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLists() {
+      const today = window.LWApp.todayStr();
+      const vandaagItems = sessies.filter(s => {
+        const st = calcStatus(s.start, s.stop);
+        if (st === 'Afgerond') return false;
+        return (s.start || '').startsWith(today) || (s.typeSess === 'Nacht' && (s.stop || '').startsWith(today));
+      });
+      const archiefItems = sessies.filter(s => calcStatus(s.start, s.stop) === 'Afgerond');
+
+      document.getElementById('dVandaagList').innerHTML = vandaagItems.length
+        ? vandaagItems.map(cardHtml).join('')
+        : '<div class="overview-card">Geen actieve dialysesessie voor vandaag.</div>';
+
+      document.getElementById('dOverzichtList').innerHTML = sessies.length
+        ? sessies.map(cardHtml).join('')
+        : '<div class="overview-card">Nog geen dialyse-invoer.</div>';
+
+      document.getElementById('dArchiefList').innerHTML = archiefItems.length
+        ? archiefItems.map(cardHtml).join('')
+        : '<div class="overview-card">Nog geen afgeronde dialysesessies.</div>';
+    }
+
+    window.__diaEdit = function(id) {
+      const s = sessies.find(x => x.id === id);
+      if (!s) return;
+      window.__diaSetType(s.typeSess || 'Dag');
+      document.getElementById('dEditId').value = s.id;
+      document.getElementById('dHerhaling').value = s.herhaling || 'Geen';
+      document.getElementById('dEinddatum').value = s.einddatum || '';
+      window.__diaToggleEind();
+      document.getElementById('dAfspraak').value = s.afspraak || '';
+      document.getElementById('dStart').value = s.start || '';
+      document.getElementById('dStop').value = s.stop || '';
+      document.getElementById('dPre').value = s.pre || '';
+      document.getElementById('dDroog').value = s.droog || cfg.droogGewicht;
+      document.getElementById('dPost').value = s.post || '';
+      document.getElementById('dUfIn').value = s.ufIngesteld || '';
+      document.getElementById('dUfUit').value = s.ufWerkelijk || '';
+      document.getElementById('dKant').value = s.kant ?? cfg.dialyseKant;
+      document.getElementById('dBed').value = s.bed ?? cfg.dialyseBed;
+      document.getElementById('dMachine').value = s.machine ?? '';
+      selectedVerp = (s.verpleging || '').split(/[,;]+/).map(v => v.trim()).filter(Boolean);
+      renderVerp();
+      document.getElementById('dFrag2500').checked = !!s.fragmin2500;
+      document.getElementById('dFrag5000').checked = !!s.fragmin5000;
+      document.getElementById('dEpo').value = s.epo || '';
+      document.getElementById('dVenofer').value = s.venofer || '';
+      document.getElementById('dShuntMeting').value = s.shuntflowMeting || '';
+      document.getElementById('dShuntRes').value = s.shuntflowResultaat || '';
+      document.getElementById('dVerslag').value = s.verslag || '';
+      window.__diaCalcUf();
+      window.__diaUpdateStatus();
+      document.getElementById('dEditBanner').style.display = 'flex';
+      document.getElementById('dSaveBtn').textContent = '💾 Wijziging Opslaan';
+      window.__diaSub('invoer');
+    };
+
+    window.__diaCancelEdit = function() {
+      document.getElementById('dEditId').value = '';
+      document.getElementById('dEditBanner').style.display = 'none';
+      document.getElementById('dSaveBtn').textContent = '💾 Dialyse Opslaan';
+      delete document.getElementById('dUfIn').dataset.manual;
+      delete document.getElementById('dUfUit').dataset.manual;
+    };
+
+    window.__diaDel = async function(id) {
+      if (!confirm('Deze dialyseregel definitief verwijderen?')) return;
+      sessies = sessies.filter(x => x.id !== id);
+      await window.LWDB.set('dialyse/sessies', sessies);
+      renderLists();
+      window.LWApp.showToast('Dialyseregel verwijderd.');
+    };
+
+    document.getElementById('dForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (document.getElementById('dVerpInput').value.trim()) {
+        await window.__diaAddVerp();
+      }
+      const pre = parseFloat(document.getElementById('dPre').value) || 0;
+      const droog = parseFloat(document.getElementById('dDroog').value) || cfg.droogGewicht;
+      const post = parseFloat(document.getElementById('dPost').value);
+      const toeslag = typeSess === 'Nacht' ? 0.3 : 0.6;
+      const ufAdv = pre > 0 ? (Math.round(((pre - droog) + toeslag) * 100) / 100).toFixed(2) : '';
+      const ufIn = document.getElementById('dUfIn').value || ufAdv;
+      const ufUit = document.getElementById('dUfUit').value || ((pre > 0 && !isNaN(post)) ? (Math.round((pre - post) * 100) / 100).toFixed(2) : '');
+
+      const baseStartStr = document.getElementById('dStart').value || document.getElementById('dAfspraak').value || window.LWApp.nowDateTimeLocalStr();
+      const baseStartDt = new Date(baseStartStr);
+      const baseAfspraakDt = new Date(document.getElementById('dAfspraak').value || baseStartStr);
+      const baseStopDt = new Date(document.getElementById('dStop').value || new Date(baseStartDt.getTime() + (typeSess === 'Nacht' ? 7.5 : 4) * 3600000));
+      const afsDiff = baseAfspraakDt.getTime() - baseStartDt.getTime();
+      const stopDur = baseStopDt.getTime() - baseStartDt.getTime();
+
+      const editId = document.getElementById('dEditId').value;
+      const herh = document.getElementById('dHerhaling').value;
+      const eind = document.getElementById('dEinddatum').value;
+
+      const buildObj = (id, sDt) => ({
+        id,
+        typeSess,
+        herhaling: herh,
+        einddatum: eind,
+        afspraak: fmtLocalDt(new Date(sDt.getTime() + afsDiff)),
+        start: fmtLocalDt(sDt),
+        stop: fmtLocalDt(new Date(sDt.getTime() + stopDur)),
+        pre: pre || '',
+        droog,
+        post: !isNaN(post) ? post : '',
+        ufAdvies: ufAdv,
+        ufIngesteld: ufIn,
+        ufWerkelijk: ufUit,
+        kant: document.getElementById('dKant').value !== '' ? Number(document.getElementById('dKant').value) : '',
+        bed: document.getElementById('dBed').value !== '' ? Number(document.getElementById('dBed').value) : '',
+        machine: document.getElementById('dMachine').value !== '' ? Number(document.getElementById('dMachine').value) : '',
+        verpleging: selectedVerp.join(', '),
+        fragmin2500: document.getElementById('dFrag2500').checked,
+        fragmin5000: document.getElementById('dFrag5000').checked,
+        epo: document.getElementById('dEpo').value.trim(),
+        venofer: document.getElementById('dVenofer').value.trim(),
+        shuntflowMeting: document.getElementById('dShuntMeting').value,
+        shuntflowResultaat: document.getElementById('dShuntRes').value.trim(),
+        verslag: document.getElementById('dVerslag').value.trim()
+      });
+
+      if (editId) {
+        const idx = sessies.findIndex(x => x.id === editId);
+        if (idx >= 0) sessies[idx] = buildObj(editId, baseStartDt);
+      } else {
+        const dates = buildHerhalingDates(baseStartDt, herh, eind).reverse();
+        dates.forEach((dt, i) => {
+          sessies.unshift(buildObj('dia_' + Date.now() + '_' + i, dt));
+        });
+      }
+
+      sessies.sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+      await window.LWDB.set('dialyse/sessies', sessies);
+      window.__diaCancelEdit();
+      renderLists();
+      window.LWApp.showToast('Dialyse opgeslagen in Firebase.');
+    });
+
+    (async function init() {
+      window.__diaSetNow();
+      cfg = await window.LWApp.getConfig();
+      document.getElementById('dDroog').value = cfg.droogGewicht;
+      document.getElementById('dKant').value = cfg.dialyseKant;
+      document.getElementById('dBed').value = cfg.dialyseBed;
+      verpLijst = (await window.LWDB.getOnce('dialyse/verpleging')) || [];
+      renderVerp();
+      sessies = (await window.LWDB.getOnce('dialyse/sessies')) || [];
+      renderLists();
+    })();
+  })();
+</script>

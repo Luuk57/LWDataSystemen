@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>LW Data Systemen</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .header {
+      background: #020617;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .app-title { font-weight: 800; font-size: 15px; letter-spacing: 0.5px; color: var(--accent); }
+    .vocht-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--card);
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      padding: 6px;
+      background: #020617;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 1px;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn span.icon { font-size: 15px; }
+    .nav-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .container {
+      padding: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+      padding-bottom: 65px;
+    }
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sub-tabs-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+    .sub-tabs-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .sub-tabs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .sub-tab-btn, .periode-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sub-tab-btn.active, .periode-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .periode-balk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .dag-nacht-balk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .dag-nacht-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dag-nacht-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+    .quick-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tile-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 7px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tile-btn:active, .tile-btn.selected { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--green);
+      color: #022c22;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+    }
+    .now-btn {
+      background: var(--card-hover);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .edit-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      cursor: pointer;
+    }
+    .del-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid #ef4444;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      cursor: pointer;
+    }
+    .edit-banner {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #bae6fd;
+    }
+    .cancel-edit-btn {
+      background: var(--card-hover);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .uf-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .uf-value { font-size: 20px; font-weight: 800; padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
+    .uf-green { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .uf-orange { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .uf-red { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    .auto-status-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+    .st-gepland { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .st-bezig { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .st-afgerond { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .check-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .check-box input { width: 17px; height: 17px; margin: 0; }
+    .verp-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .verp-selected-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .verp-tag {
+      background: var(--accent-dark);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .verp-tag button { background: transparent; border: none; color: #fff; font-weight: 900; cursor: pointer; padding: 0 2px; }
+    .verp-suggestions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .verp-sug-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .verp-sug-btn.active { background: rgba(34, 197, 94, 0.2); border-color: #22c55e; color: #4ade80; }
+    .overview-card, .blok-card, .settings-box, .chart-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .overview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+    .overview-main { font-size: 15px; font-weight: 700; color: #fff; }
+    .overview-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .card-actions-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    canvas.chart-canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      background: #0b1220;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chip-del { background: rgba(239, 68, 68, 0.2); color: #f87171; border: none; border-radius: 5px; padding: 2px 6px; font-weight: 800; cursor: pointer; }
+    .add-inline { display: flex; gap: 6px; margin-bottom: 6px; }
+    .add-btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      max-width: 572px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      display: none;
+      z-index: 999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .toast.success { background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; }
+    .toast.error { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">L. WAGT DATA</div>
+      <div class="vocht-badge" id="vochtHeaderText">Vocht: 0 / 1000 ml</div>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="vochtProgressBar"></div>
+    </div>
+  </div>
+
+  <div class="nav-grid">
+    <button class="nav-btn active" onclick="loadModule('vocht.html', this)"><span class="icon">💧</span><span>Vocht</span></button>
+    <button class="nav-btn" onclick="loadModule('druk.html', this)"><span class="icon">❤️</span><span>Druk</span></button>
+    <button class="nav-btn" onclick="loadModule('dialyse.html', this)"><span class="icon">🏥</span><span>Dialyse</span></button>
+    <button class="nav-btn" onclick="loadModule('medicatie.html', this)"><span class="icon">💊</span><span>Medicijn</span></button>
+    <button class="nav-btn" onclick="loadModule('taxi.html', this)"><span class="icon">🚕</span><span>Taxi</span></button>
+    <button class="nav-btn" onclick="loadModule('overzicht.html', this)"><span class="icon">📊</span><span>Overzicht</span></button>
+    <button class="nav-btn" onclick="loadModule('instellingen.html', this)"><span class="icon">⚙️</span><span>Tegels</span></button>
+  </div>
+
+  <div class="container">
+    <div id="moduleHost">Laden...</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.LWApp = {
+      defaultConfig: {
+        vochtLimiet: 1000,
+        droogGewicht: 109.0,
+        dialyseKant: 1,
+        dialyseBed: 2,
+        vochtTegels: [
+          { produkt: 'Koffie', ml: 125 },
+          { produkt: 'Thee', ml: 150 },
+          { produkt: 'Water', ml: 200 },
+          { produkt: 'Ranja', ml: 200 },
+          { produkt: 'Frisdrank', ml: 250 },
+          { produkt: 'Waterijsje', ml: 50 }
+        ],
+        mlTegels: [50, 125, 200, 250],
+        taxiBedrijven: ['Comtax', 'Bluecab', 'Prive']
+      },
+      getConfig: async function() {
+        const saved = await window.LWDB.getOnce('instellingen/config');
+        return Object.assign({}, this.defaultConfig, saved || {});
+      },
+      saveConfig: async function(cfg) {
+        await window.LWDB.set('instellingen/config', cfg);
+      },
+      showToast: function(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + type;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 3500);
+      },
+      updateVochtHeader: function(totaal, limiet = 1000) {
+        const used = Number(totaal) || 0;
+        const max = Number(limiet) || 1000;
+        const pct = Math.min(100, Math.max(0, Math.round((used / max) * 100)));
+        const bar = document.getElementById('vochtProgressBar');
+        bar.style.width = pct + '%';
+        bar.style.background = used > max ? 'var(--red)' : (used >= max * 0.8 ? 'var(--orange)' : 'var(--green)');
+        document.getElementById('vochtHeaderText').textContent = `Vocht: ${used}/${max} ml`;
+      },
+      refreshVochtHeaderFromDB: async function() {
+        const cfg = await this.getConfig();
+        const logs = (await window.LWDB.getOnce('vocht/logs')) || [];
+        const today = this.todayStr();
+        const used = logs.filter(l => l.datum === today).reduce((s, l) => s + (Number(l.ml) || 0), 0);
+        this.updateVochtHeader(used, cfg.vochtLimiet);
+        return { used, limiet: cfg.vochtLimiet };
+      },
+      todayStr: function() {
+        const d = new Date();
+        const p = n => (n < 10 ? '0' + n : n);
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+      },
+      nowTimeStr: function() {
+        const d = new Date();
+        const p = n => (n < 10 ? '0' + n : n);
+        return `${p(d.getHours())}:${p(d.getMinutes())}`;
+      },
+      nowDateTimeLocalStr: function() {
+        return `${this.todayStr()}T${this.nowTimeStr()}`;
+      },
+      esc: function(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    };
+
+    function executeModuleScripts(container) {
+      const scripts = Array.from(container.querySelectorAll('script'));
+      scripts.forEach((oldScript) => {
+        const newScript = document.createElement('script');
+        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+        newScript.textContent = oldScript.textContent;
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+    }
+
+    async function loadModule(fileName, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const host = document.getElementById('moduleHost');
+      try {
+        const resp = await fetch('./' + fileName, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('Bestand niet gevonden: ' + fileName);
+        host.innerHTML = await resp.text();
+        executeModuleScripts(host);
+      } catch (err) {
+        host.innerHTML = `<div class="overview-card">Kan <strong>${fileName}</strong> nog niet laden (${err.message}).</div>`;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.LWApp.refreshVochtHeaderFromDB();
+      loadModule('vocht.html', document.querySelectorAll('.nav-btn')[0]);
+    });
+  </script>
+</body>
+</html>

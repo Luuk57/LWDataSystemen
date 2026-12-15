@@ -1,0 +1,112 @@
+<div class="section-title">
+  <span>⚙️ Instellingen & Tegels</span>
+</div>
+
+<div class="settings-box">
+  <div class="quick-label">Basislimieten & Dialyse Standaard</div>
+  <div class="form-row">
+    <div><label>Vochtlimiet (ml)</label><input type="number" id="cfgLimiet" value="1000"></div>
+    <div><label>Droog gewicht (kg)</label><input type="number" step="0.01" id="cfgDroog" value="109.0"></div>
+  </div>
+  <div class="form-row" style="margin-bottom:0;">
+    <div><label>Dialyse Kant (nummer)</label><input type="number" step="1" id="cfgKant" value="1"></div>
+    <div><label>Dialyse Bed (nummer)</label><input type="number" step="1" id="cfgBed" value="2"></div>
+  </div>
+</div>
+
+<div class="settings-box">
+  <div class="quick-label">Vocht-tegels</div>
+  <div class="chip-list" id="cfgVochtChips"></div>
+  <div class="add-inline">
+    <input type="text" id="cfgNewDrank" placeholder="Produkt">
+    <input type="number" id="cfgNewDrankMl" placeholder="ml" style="max-width:85px;">
+    <button type="button" class="add-btn" onclick="window.__cfgAddDrink()">+ Voeg toe</button>
+  </div>
+</div>
+
+<div class="settings-box">
+  <div class="quick-label">Hoeveelheid-tegels (ml)</div>
+  <div class="chip-list" id="cfgMlChips"></div>
+  <div class="add-inline">
+    <input type="number" id="cfgNewMl" placeholder="Bijv. 150">
+    <button type="button" class="add-btn" onclick="window.__cfgAddMl()">+ Voeg toe</button>
+  </div>
+</div>
+
+<div class="settings-box">
+  <div class="quick-label">Taxi / Vervoer tegels</div>
+  <div class="chip-list" id="cfgTaxiChips"></div>
+  <div class="add-inline">
+    <input type="text" id="cfgNewTaxi" placeholder="Vervoerder">
+    <button type="button" class="add-btn" onclick="window.__cfgAddTaxi()">+ Voeg toe</button>
+  </div>
+</div>
+
+<button type="button" class="submit-btn" onclick="window.__cfgSaveAll()">💾 Instellingen & Tegels Opslaan</button>
+
+<script>
+  (function() {
+    let cfg = window.LWApp.defaultConfig;
+
+    function renderChips() {
+      document.getElementById('cfgVochtChips').innerHTML = (cfg.vochtTegels || []).map((t, i) =>
+        `<div class="chip"><span>${window.LWApp.esc(t.produkt)} (${t.ml} ml)</span><button type="button" class="chip-del" onclick="window.__cfgDelDrink(${i})">✕</button></div>`
+      ).join('');
+      document.getElementById('cfgMlChips').innerHTML = (cfg.mlTegels || []).map((m, i) =>
+        `<div class="chip"><span>${m} ml</span><button type="button" class="chip-del" onclick="window.__cfgDelMl(${i})">✕</button></div>`
+      ).join('');
+      document.getElementById('cfgTaxiChips').innerHTML = (cfg.taxiBedrijven || []).map((b, i) =>
+        `<div class="chip"><span>${window.LWApp.esc(b)}</span><button type="button" class="chip-del" onclick="window.__cfgDelTaxi(${i})">✕</button></div>`
+      ).join('');
+    }
+
+    window.__cfgDelDrink = i => { cfg.vochtTegels.splice(i, 1); renderChips(); };
+    window.__cfgDelMl = i => { cfg.mlTegels.splice(i, 1); renderChips(); };
+    window.__cfgDelTaxi = i => { cfg.taxiBedrijven.splice(i, 1); renderChips(); };
+
+    window.__cfgAddDrink = () => {
+      const p = document.getElementById('cfgNewDrank').value.trim();
+      const m = Number(document.getElementById('cfgNewDrankMl').value);
+      if (!p || !m) return;
+      cfg.vochtTegels.push({ produkt: p, ml: m });
+      document.getElementById('cfgNewDrank').value = '';
+      document.getElementById('cfgNewDrankMl').value = '';
+      renderChips();
+    };
+    window.__cfgAddMl = () => {
+      const m = Number(document.getElementById('cfgNewMl').value);
+      if (!m) return;
+      cfg.mlTegels.push(m);
+      document.getElementById('cfgNewMl').value = '';
+      renderChips();
+    };
+    window.__cfgAddTaxi = () => {
+      const t = document.getElementById('cfgNewTaxi').value.trim();
+      if (!t) return;
+      cfg.taxiBedrijven.push(t);
+      document.getElementById('cfgNewTaxi').value = '';
+      renderChips();
+    };
+
+    window.__cfgSaveAll = async () => {
+      cfg.vochtLimiet = Number(document.getElementById('cfgLimiet').value) || 1000;
+      cfg.droogGewicht = Number(document.getElementById('cfgDroog').value) || 109.0;
+      const k = parseInt(document.getElementById('cfgKant').value, 10);
+      const b = parseInt(document.getElementById('cfgBed').value, 10);
+      cfg.dialyseKant = !isNaN(k) ? k : 1;
+      cfg.dialyseBed = !isNaN(b) ? b : 2;
+      await window.LWApp.saveConfig(cfg);
+      await window.LWApp.refreshVochtHeaderFromDB();
+      window.LWApp.showToast('Instellingen & tegels opgeslagen in Firebase.');
+    };
+
+    (async function init() {
+      cfg = await window.LWApp.getConfig();
+      document.getElementById('cfgLimiet').value = cfg.vochtLimiet;
+      document.getElementById('cfgDroog').value = cfg.droogGewicht;
+      document.getElementById('cfgKant').value = cfg.dialyseKant ?? 1;
+      document.getElementById('cfgBed').value = cfg.dialyseBed ?? 2;
+      renderChips();
+    })();
+  })();
+</script>

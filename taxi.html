@@ -1,0 +1,106 @@
+<div class="section-title">
+  <span>🚕 Taxi & Vervoer</span>
+  <button type="button" class="now-btn" onclick="document.getElementById('tStart').value=window.LWApp.nowDateTimeLocalStr()">Start = Nu</button>
+</div>
+
+<div class="quick-label">Vervoerder</div>
+<div class="tile-grid" id="tBedrijfTiles"></div>
+
+<form id="tForm">
+  <div class="form-row">
+    <div>
+      <label>Status</label>
+      <select id="tStatus">
+        <option value="Gepland">Gepland</option>
+        <option value="Onderweg">Onderweg</option>
+        <option value="Afgerond" selected>Afgerond</option>
+      </select>
+    </div>
+    <div>
+      <label>Bedrijf</label>
+      <select id="tBedrijf"></select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div><label>Naar (Bestemming)</label><input type="text" id="tNaar" placeholder="Bijv. Ziekenhuis / Huis" required></div>
+    <div><label>Chauffeur</label><input type="text" id="tChauffeur" placeholder="Naam / Luuk / Jenny"></div>
+  </div>
+  <div class="form-row">
+    <div><label>Start datum/tijd</label><input type="datetime-local" id="tStart"></div>
+    <div><label>Stop datum/tijd</label><input type="datetime-local" id="tStop"></div>
+  </div>
+  <div class="form-group">
+    <label>Opmerking</label>
+    <input type="text" id="tOpm" placeholder="Optioneel">
+  </div>
+  <button type="submit" class="submit-btn">💾 Rit Opslaan</button>
+</form>
+
+<div class="quick-label" style="margin-top:14px;">Laatste ritten</div>
+<div id="tLogsList"></div>
+
+<script>
+  (function() {
+    let ritten = [];
+    let cfg = window.LWApp.defaultConfig;
+
+    function renderLogs() {
+      const box = document.getElementById('tLogsList');
+      if (!ritten.length) {
+        box.innerHTML = '<div class="overview-card">Nog geen taxiritten opgeslagen.</div>';
+        return;
+      }
+      box.innerHTML = ritten.map((r, idx) => {
+        const isPrive = r.bedrijf === 'Prive' || /luuk|jenny/i.test(r.chauffeur || '');
+        return `
+          <div class="overview-card" style="${isPrive ? 'border-color:#f59e0b;' : ''}">
+            <div class="overview-head"><span>${window.LWApp.esc(r.bedrijf)} • ${window.LWApp.esc(r.status)}</span><span>${window.LWApp.esc((r.start||'').replace('T',' '))}</span></div>
+            <div class="overview-main">Naar: ${window.LWApp.esc(r.naar)}</div>
+            <div class="overview-sub">Chauffeur: ${window.LWApp.esc(r.chauffeur || '-')}${r.opmerking ? ' • ' + window.LWApp.esc(r.opmerking) : ''}</div>
+            <div class="card-actions-bar">
+              <button type="button" class="del-pill" onclick="window.__taxiDel(${idx})">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.__taxiDel = async function(idx) {
+      ritten.splice(idx, 1);
+      await window.LWDB.set('taxi/ritten', ritten);
+      renderLogs();
+      window.LWApp.showToast('Rit verwijderd.');
+    };
+
+    document.getElementById('tForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const item = {
+        status: document.getElementById('tStatus').value,
+        bedrijf: document.getElementById('tBedrijf').value,
+        naar: document.getElementById('tNaar').value.trim(),
+        chauffeur: document.getElementById('tChauffeur').value.trim(),
+        start: document.getElementById('tStart').value,
+        stop: document.getElementById('tStop').value,
+        opmerking: document.getElementById('tOpm').value.trim()
+      };
+      ritten.unshift(item);
+      await window.LWDB.set('taxi/ritten', ritten);
+      renderLogs();
+      window.LWApp.showToast(`Rit naar ${item.naar} (${item.bedrijf}) opgeslagen.`);
+    });
+
+    (async function init() {
+      document.getElementById('tStart').value = window.LWApp.nowDateTimeLocalStr();
+      cfg = await window.LWApp.getConfig();
+      const bedrijven = cfg.taxiBedrijven || ['Comtax', 'Bluecab', 'Prive'];
+      document.getElementById('tBedrijfTiles').innerHTML = bedrijven.map(b =>
+        `<button type="button" class="tile-btn" onclick="document.getElementById('tBedrijf').value='${window.LWApp.esc(b)}'">${window.LWApp.esc(b)}</button>`
+      ).join('');
+      document.getElementById('tBedrijf').innerHTML = bedrijven.map(b =>
+        `<option value="${window.LWApp.esc(b)}">${window.LWApp.esc(b)}</option>`
+      ).join('');
+      ritten = (await window.LWDB.getOnce('taxi/ritten')) || [];
+      renderLogs();
+    })();
+  })();
+</script>

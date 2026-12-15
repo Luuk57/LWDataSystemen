@@ -1,0 +1,166 @@
+<div class="section-title">
+  <span>❤️ Druk & Hartslag</span>
+  <button type="button" class="now-btn" onclick="window.__bdSetNow()">Nu invullen</button>
+</div>
+
+<div class="sub-tabs-3">
+  <button type="button" id="bdSubInvoer" class="sub-tab-btn active" onclick="window.__bdSub('invoer')">➕ Invoer</button>
+  <button type="button" id="bdSubOverzicht" class="sub-tab-btn" onclick="window.__bdSub('overzicht')">📋 Overzicht</button>
+  <button type="button" id="bdSubGrafiek" class="sub-tab-btn" onclick="window.__bdSub('grafiek')">📈 Grafiek</button>
+</div>
+
+<div id="bdViewInvoer">
+  <div id="bdEditBanner" class="edit-banner" style="display:none;">
+    <span>✏️ Meting bewerken</span>
+    <button type="button" class="cancel-edit-btn" onclick="window.__bdCancelEdit()">✕ Annuleer</button>
+  </div>
+  <form id="bdForm">
+    <input type="hidden" id="bdEditIdx" value="">
+    <div class="form-row">
+      <div><label>Datum</label><input type="date" id="bdDatum" required></div>
+      <div><label>Tijd</label><input type="time" id="bdTijd" required></div>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+      <div><label>Bovendruk</label><input type="number" id="bdBoven" placeholder="125" required></div>
+      <div><label>Onderdruk</label><input type="number" id="bdOnder" placeholder="78" required></div>
+      <div><label>Hartslag</label><input type="number" id="bdHartslag" placeholder="72" required></div>
+    </div>
+    <div class="form-group">
+      <label>Opmerking</label>
+      <input type="text" id="bdOpm" placeholder="Bijv. Voor dialyse / Zittend">
+    </div>
+    <button type="submit" class="submit-btn" id="bdSaveBtn">💾 Bloeddruk Opslaan</button>
+  </form>
+</div>
+
+<div id="bdViewOverzicht" style="display:none;">
+  <div id="bdLogsList"></div>
+</div>
+
+<div id="bdViewGrafiek" style="display:none;">
+  <div class="chart-box">
+    <div class="quick-label"><span>Bovendruk (blauw) • Onderdruk (oranje) • Hartslag (groen)</span></div>
+    <canvas id="bdChart" class="chart-canvas" width="540" height="210"></canvas>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let logs = [];
+
+    window.__bdSetNow = function() {
+      document.getElementById('bdDatum').value = window.LWApp.todayStr();
+      document.getElementById('bdTijd').value = window.LWApp.nowTimeStr();
+    };
+
+    window.__bdSub = function(tab) {
+      ['invoer','overzicht','grafiek'].forEach(t => {
+        document.getElementById('bdSub' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+        document.getElementById('bdView' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+      });
+      if (tab === 'overzicht') renderLogs();
+      if (tab === 'grafiek') drawChart();
+    };
+
+    function renderLogs() {
+      const box = document.getElementById('bdLogsList');
+      if (!logs.length) {
+        box.innerHTML = '<div class="overview-card">Nog geen metingen opgeslagen.</div>';
+        return;
+      }
+      box.innerHTML = logs.map((m, idx) => `
+        <div class="overview-card">
+          <div class="overview-head"><span>${window.LWApp.esc(m.datum)} • ${window.LWApp.esc(m.tijd)}</span><span>${m.boven}/${m.onder}</span></div>
+          <div class="overview-main">${m.boven}/${m.onder} mmHg • ❤️ ${m.hartslag}</div>
+          ${m.opmerking ? `<div class="overview-sub">${window.LWApp.esc(m.opmerking)}</div>` : ''}
+          <div class="card-actions-bar">
+            <button type="button" class="edit-pill" onclick="window.__bdEdit(${idx})">✏️ Bewerken</button>
+            <button type="button" class="del-pill" onclick="window.__bdDel(${idx})">🗑️ Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.__bdEdit = function(idx) {
+      const m = logs[idx];
+      if (!m) return;
+      document.getElementById('bdEditIdx').value = String(idx);
+      document.getElementById('bdDatum').value = m.datum;
+      document.getElementById('bdTijd').value = m.tijd;
+      document.getElementById('bdBoven').value = m.boven;
+      document.getElementById('bdOnder').value = m.onder;
+      document.getElementById('bdHartslag').value = m.hartslag;
+      document.getElementById('bdOpm').value = m.opmerking || '';
+      document.getElementById('bdEditBanner').style.display = 'flex';
+      document.getElementById('bdSaveBtn').textContent = '💾 Wijziging Opslaan';
+      window.__bdSub('invoer');
+    };
+
+    window.__bdCancelEdit = function() {
+      document.getElementById('bdEditIdx').value = '';
+      document.getElementById('bdEditBanner').style.display = 'none';
+      document.getElementById('bdSaveBtn').textContent = '💾 Bloeddruk Opslaan';
+      window.__bdSetNow();
+    };
+
+    window.__bdDel = async function(idx) {
+      if (!confirm('Deze meting verwijderen?')) return;
+      logs.splice(idx, 1);
+      await window.LWDB.set('bloeddruk/logs', logs);
+      renderLogs();
+      window.LWApp.showToast('Meting verwijderd.');
+    };
+
+    function drawChart() {
+      const c = document.getElementById('bdChart');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const pts = logs.slice(0, 15).reverse();
+      if (!pts.length) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Nog geen data voor grafiek.', 20, 100);
+        return;
+      }
+      const stepX = pts.length > 1 ? (c.width - 50) / (pts.length - 1) : 0;
+      const getY = val => c.height - 25 - ((val / 220) * (c.height - 40));
+      const drawLine = (key, col) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = 30 + i * stepX;
+          const y = getY(Number(p[key]) || 0);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawLine('boven', '#38bdf8');
+      drawLine('onder', '#f59e0b');
+      drawLine('hartslag', '#4ade80');
+    }
+
+    document.getElementById('bdForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const item = {
+        datum: document.getElementById('bdDatum').value,
+        tijd: document.getElementById('bdTijd').value,
+        boven: Number(document.getElementById('bdBoven').value) || 0,
+        onder: Number(document.getElementById('bdOnder').value) || 0,
+        hartslag: Number(document.getElementById('bdHartslag').value) || 0,
+        opmerking: document.getElementById('bdOpm').value.trim()
+      };
+      const editIdx = document.getElementById('bdEditIdx').value;
+      if (editIdx !== '') logs[Number(editIdx)] = item;
+      else logs.unshift(item);
+      logs.sort((a, b) => (b.datum + ' ' + b.tijd).localeCompare(a.datum + ' ' + a.tijd));
+      await window.LWDB.set('bloeddruk/logs', logs);
+      window.__bdCancelEdit();
+      window.LWApp.showToast(`Bloeddruk opgeslagen: ${item.boven}/${item.onder}`);
+    });
+
+    (async function init() {
+      window.__bdSetNow();
+      logs = (await window.LWDB.getOnce('bloeddruk/logs')) || [];
+    })();
+  })();
+</script>
