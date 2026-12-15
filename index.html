@@ -7,6 +7,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <title>L. Wagt Data</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root[data-theme="dark"] {
       --bg: #0b1120;
@@ -137,148 +139,51 @@
     }
 
     /* COMPACTE TELEFOON-MODUS */
-    :root[data-device="phone"] .app-header {
-      padding: 5px 8px;
-      gap: 4px;
-    }
-    :root[data-device="phone"] .brand-title {
-      font-size: 13.5px;
-    }
-    :root[data-device="phone"] .header-vocht-pill {
-      padding: 2px 7px;
-      font-size: 10.5px;
-    }
+    :root[data-device="phone"] .app-header { padding: 5px 8px; gap: 4px; }
+    :root[data-device="phone"] .brand-title { font-size: 13.5px; }
+    :root[data-device="phone"] .header-vocht-pill { padding: 2px 7px; font-size: 10.5px; }
     :root[data-device="phone"] .top-tool-btn,
-    :root[data-device="phone"] .device-select {
-      padding: 4px 6px;
-      font-size: 11px;
-      border-radius: 6px;
-    }
-    :root[data-device="phone"] .nav-bar {
-      padding: 5px 8px;
-      gap: 4px;
-    }
-    :root[data-device="phone"] .nav-btn {
-      padding: 5px 8px;
-      font-size: 11px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .main-container {
-      max-width: 440px;
-      padding: 8px 8px 32px 8px;
-    }
-    :root[data-device="phone"] .section-title {
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-    :root[data-device="phone"] .now-btn {
-      padding: 4px 8px;
-      font-size: 11px;
-    }
+    :root[data-device="phone"] .device-select { padding: 4px 6px; font-size: 11px; border-radius: 6px; }
+    :root[data-device="phone"] .nav-bar { padding: 5px 8px; gap: 4px; }
+    :root[data-device="phone"] .nav-btn { padding: 5px 8px; font-size: 11px; border-radius: 7px; }
+    :root[data-device="phone"] .main-container { max-width: 440px; padding: 8px 8px 32px 8px; }
+    :root[data-device="phone"] .section-title { font-size: 15px; margin-bottom: 8px; }
+    :root[data-device="phone"] .now-btn { padding: 4px 8px; font-size: 11px; }
     :root[data-device="phone"] .sub-tabs-3,
-    :root[data-device="phone"] .sub-tabs-4 {
-      gap: 4px;
-      margin-bottom: 8px;
-    }
+    :root[data-device="phone"] .sub-tabs-4 { gap: 4px; margin-bottom: 8px; }
     :root[data-device="phone"] .sub-tab-btn,
     :root[data-device="phone"] .periode-btn,
-    :root[data-device="phone"] .dag-nacht-btn {
-      padding: 6px 4px;
-      font-size: 11px;
-      border-radius: 7px;
-    }
+    :root[data-device="phone"] .dag-nacht-btn { padding: 6px 4px; font-size: 11px; border-radius: 7px; }
     :root[data-device="phone"] .uf-card,
     :root[data-device="phone"] .overview-card,
     :root[data-device="phone"] .settings-box,
     :root[data-device="phone"] .chart-box,
-    :root[data-device="phone"] .blok-card {
-      padding: 8px 9px;
-      margin-bottom: 8px;
-      border-radius: 9px;
-    }
-    :root[data-device="phone"] .uf-value {
-      font-size: 16px;
-      padding: 4px 7px;
-    }
-    :root[data-device="phone"] .quick-label {
-      font-size: 10.5px;
-      margin-bottom: 5px;
-    }
-    :root[data-device="phone"] .tile-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    :root[data-device="phone"] .tile-btn {
-      padding: 6px 5px;
-      font-size: 11.5px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .form-group {
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] .form-row {
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] label {
-      font-size: 11px;
-      margin-bottom: 2px;
-    }
+    :root[data-device="phone"] .blok-card { padding: 8px 9px; margin-bottom: 8px; border-radius: 9px; }
+    :root[data-device="phone"] .uf-value { font-size: 16px; padding: 4px 7px; }
+    :root[data-device="phone"] .quick-label { font-size: 10.5px; margin-bottom: 5px; }
+    :root[data-device="phone"] .tile-grid { grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 8px; }
+    :root[data-device="phone"] .tile-btn { padding: 6px 5px; font-size: 11.5px; border-radius: 7px; }
+    :root[data-device="phone"] .form-group { margin-bottom: 6px; }
+    :root[data-device="phone"] .form-row { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    :root[data-device="phone"] label { font-size: 11px; margin-bottom: 2px; }
     :root[data-device="phone"] input,
     :root[data-device="phone"] select,
-    :root[data-device="phone"] textarea {
-      padding: 6px 8px;
-      font-size: 12.5px;
-      border-radius: 7px;
-    }
-    :root[data-device="phone"] .submit-btn {
-      padding: 8px 10px;
-      font-size: 12.5px;
-      border-radius: 8px;
-    }
-    :root[data-device="phone"] .overview-main {
-      font-size: 13px;
-    }
+    :root[data-device="phone"] textarea { padding: 6px 8px; font-size: 12.5px; border-radius: 7px; }
+    :root[data-device="phone"] .submit-btn { padding: 8px 10px; font-size: 12.5px; border-radius: 8px; }
+    :root[data-device="phone"] .overview-main { font-size: 13px; }
     :root[data-device="phone"] .overview-sub,
-    :root[data-device="phone"] .overview-head {
-      font-size: 11px;
-    }
-    :root[data-device="phone"] .card-actions-bar {
-      padding-top: 5px;
-      margin-top: 5px;
-      gap: 5px;
-    }
+    :root[data-device="phone"] .overview-head { font-size: 11px; }
+    :root[data-device="phone"] .card-actions-bar { padding-top: 5px; margin-top: 5px; gap: 5px; }
     :root[data-device="phone"] .edit-pill,
-    :root[data-device="phone"] .del-pill {
-      padding: 4px 7px;
-      font-size: 10.5px;
-    }
-    :root[data-device="phone"] .check-row {
-      gap: 5px;
-      margin-bottom: 6px;
-    }
-    :root[data-device="phone"] .check-box {
-      padding: 5px 7px;
-      font-size: 11.5px;
-    }
+    :root[data-device="phone"] .del-pill { padding: 4px 7px; font-size: 10.5px; }
+    :root[data-device="phone"] .check-row { gap: 5px; margin-bottom: 6px; }
+    :root[data-device="phone"] .check-box { padding: 5px 7px; font-size: 11.5px; }
 
     /* TABLET-MODUS */
-    :root[data-device="tablet"] .main-container {
-      max-width: 1080px;
-      padding: 16px 18px 52px 18px;
-    }
-    :root[data-device="tablet"] .tile-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    :root[data-device="tablet"] .form-row {
-      grid-template-columns: 1fr 1fr;
-    }
-    :root[data-device="tablet"] .nav-btn {
-      padding: 9px 14px;
-      font-size: 13px;
-    }
+    :root[data-device="tablet"] .main-container { max-width: 1080px; padding: 16px 18px 52px 18px; }
+    :root[data-device="tablet"] .tile-grid { grid-template-columns: repeat(4, 1fr); }
+    :root[data-device="tablet"] .form-row { grid-template-columns: 1fr 1fr; }
+    :root[data-device="tablet"] .nav-btn { padding: 9px 14px; font-size: 13px; }
 
     /* AUTOMATISCHE LANDSCAPE AANPASSING */
     @media (orientation: landscape) and (min-width: 700px) {
@@ -298,6 +203,7 @@
       font-weight: 800;
       margin-bottom: 12px;
       color: var(--text);
+      flex-wrap: wrap;
     }
     .now-btn {
       background: var(--btn-sec);
@@ -683,7 +589,7 @@
       color: var(--red);
     }
 
-    /* VOLGORDE VENSTER */
+    /* VOLGORDE & PERIODE-PDF VENSTERS */
     .order-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -696,13 +602,13 @@
     }
     .order-modal {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 14px;
       color: var(--text);
-      max-height: 88vh;
+      max-height: 90vh;
       overflow-y: auto;
     }
     .order-row {
@@ -732,6 +638,34 @@
       font-weight: 800;
       cursor: pointer;
     }
+    .pdf-bar-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pdf-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pdf-preset-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -746,6 +680,7 @@
         <option value="phone">📱 Telefoon</option>
         <option value="tablet">📟 Tablet</option>
       </select>
+      <button type="button" class="top-tool-btn" onclick="window.openPeriodPdfModal('auto')">📄 Periode PDF</button>
       <button type="button" class="top-tool-btn" id="orderNavBtn" onclick="window.openNavOrderModal()">↕️ Volgorde</button>
       <button type="button" class="top-tool-btn" id="refreshAppBtn" onclick="window.refreshAppData()">🔁 Ververs</button>
       <button type="button" class="top-tool-btn" id="rotateScreenBtn" onclick="window.toggleScreenOrientation()">🔄 Draai</button>
@@ -760,6 +695,7 @@
   <main class="main-container" id="pageContainer"></main>
   <div class="lw-toast" id="lwToast"></div>
 
+  <!-- VOLGORDE VENSTER -->
   <div id="orderModalBackdrop" class="order-modal-backdrop" onclick="if(event.target===this) window.closeNavOrderModal()">
     <div class="order-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -771,6 +707,51 @@
         <button type="button" class="submit-btn" style="margin-top:0;" onclick="window.saveNavOrder()">💾 Volgorde Opslaan</button>
         <button type="button" class="cancel-edit-btn" style="padding:10px 12px;" onclick="window.resetNavOrder()">↺ Standaard</button>
       </div>
+    </div>
+  </div>
+
+  <!-- PROFESSIONELE PERIODE-PDF VENSTER -->
+  <div id="periodPdfModalBackdrop" class="order-modal-backdrop" onclick="if(event.target===this) window.closePeriodPdfModal()">
+    <div class="order-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:15px;">📄 Professionele Periode PDF</strong>
+        <button type="button" class="cancel-edit-btn" onclick="window.closePeriodPdfModal()">✕ Sluiten</button>
+      </div>
+
+      <div class="form-group">
+        <label>Overzicht / Onderdeel</label>
+        <select id="pdfModuleSelect">
+          <option value="alles">📊 Compleet Totaaloverzicht (Alle onderdelen)</option>
+          <option value="vocht">💧 Vocht &amp; Consumpties</option>
+          <option value="druk">❤️ Bloeddruk, Hartslag &amp; Gewicht</option>
+          <option value="medicatie">💊 Medicatie (Ingeslikte medicijnen)</option>
+          <option value="dialyse">🏥 Dialyse Sessies</option>
+          <option value="taxi">🚕 Taxi &amp; Vervoer</option>
+          <option value="agenda">🗓️ Agenda &amp; Planning</option>
+          <option value="archief">🗂️ Archief Documenten &amp; Overzicht</option>
+        </select>
+      </div>
+
+      <div class="pdf-preset-row">
+        <button type="button" class="pdf-preset-btn" onclick="window.setPdfRangePreset('vandaag')">Vandaag</button>
+        <button type="button" class="pdf-preset-btn" onclick="window.setPdfRangePreset('7d')">Laatste 7 dagen</button>
+        <button type="button" class="pdf-preset-btn" onclick="window.setPdfRangePreset('30d')">Laatste 30 dagen</button>
+        <button type="button" class="pdf-preset-btn" onclick="window.setPdfRangePreset('maand')">Deze maand</button>
+        <button type="button" class="pdf-preset-btn" onclick="window.setPdfRangePreset('alles')">Alles</button>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Van datum</label>
+          <input type="date" id="pdfDateFrom">
+        </div>
+        <div>
+          <label>Tot en met datum</label>
+          <input type="date" id="pdfDateTo">
+        </div>
+      </div>
+
+      <button type="button" class="submit-btn" id="runPeriodPdfBtn" onclick="window.runPeriodPdfExport()">📥 Maak &amp; Download PDF</button>
     </div>
   </div>
 
@@ -894,9 +875,7 @@
         document.documentElement.setAttribute('data-theme', next);
         try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
         const btn = document.getElementById('themeToggleBtn');
-        if (btn) {
-          btn.textContent = next === 'light' ? '🌓 Donker' : '🌗 Licht';
-        }
+        if (btn) btn.textContent = next === 'light' ? '🌓 Donker' : '🌗 Licht';
       }
 
       window.toggleTheme = function() {
@@ -929,9 +908,7 @@
           }
         } catch (err) {
           try {
-            if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-              screen.orientation.unlock();
-            }
+            if (screen.orientation && typeof screen.orientation.unlock === 'function') screen.orientation.unlock();
           } catch (e) {}
         }
         showToast('Kantel je toestel of zet Automatisch draaien aan in je snelle instellingen.');
@@ -960,11 +937,8 @@
             document.body.classList.add('pseudo-fullscreen');
             syncFullscreenButton();
           } else {
-            if (isNativeFs && document.exitFullscreen) {
-              await document.exitFullscreen();
-            } else if (isNativeFs && document.webkitExitFullscreen) {
-              document.webkitExitFullscreen();
-            }
+            if (isNativeFs && document.exitFullscreen) await document.exitFullscreen();
+            else if (isNativeFs && document.webkitExitFullscreen) document.webkitExitFullscreen();
             document.body.classList.remove('pseudo-fullscreen');
             syncFullscreenButton();
           }
@@ -1010,6 +984,13 @@
         return `${todayStr()}T${nowTimeStr()}`;
       }
 
+      function shiftDaysStr(baseStr, delta) {
+        const p = (baseStr || todayStr()).slice(0, 10).split('-').map(Number);
+        const d = new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+        d.setDate(d.getDate() + delta);
+        return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+      }
+
       function esc(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;')
@@ -1026,7 +1007,7 @@
         el.className = 'lw-toast' + (type === 'error' ? ' error' : '');
         el.style.display = 'block';
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
       }
 
       function updateVochtHeader(used, max) {
@@ -1087,6 +1068,447 @@
         }
       };
 
+      /* CENTRALE PROFESSIONELE PERIODE-PDF ENGINE */
+      function toArr(raw) {
+        if (Array.isArray(raw)) return raw;
+        if (raw && typeof raw === 'object') return Object.values(raw);
+        return [];
+      }
+
+      function inDateRange(dStr, fromStr, toStr) {
+        const d = String(dStr || '').slice(0, 10);
+        if (!d) return false;
+        if (fromStr && d < fromStr) return false;
+        if (toStr && d > toStr) return false;
+        return true;
+      }
+
+      function safePdfText(val) {
+        return String(val ?? '')
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      window.setPdfRangePreset = function(preset) {
+        const today = todayStr();
+        const fromEl = document.getElementById('pdfDateFrom');
+        const toEl = document.getElementById('pdfDateTo');
+        if (!fromEl || !toEl) return;
+
+        if (preset === 'vandaag') {
+          fromEl.value = today;
+          toEl.value = today;
+        } else if (preset === '7d') {
+          fromEl.value = shiftDaysStr(today, -6);
+          toEl.value = today;
+        } else if (preset === '30d') {
+          fromEl.value = shiftDaysStr(today, -29);
+          toEl.value = today;
+        } else if (preset === 'maand') {
+          fromEl.value = today.slice(0, 8) + '01';
+          toEl.value = today;
+        } else if (preset === 'alles') {
+          fromEl.value = '2020-01-01';
+          toEl.value = '2099-12-31';
+        }
+      };
+
+      window.openPeriodPdfModal = function(moduleKey = 'auto', presetFrom = '', presetTo = '') {
+        const mod = moduleKey === 'auto'
+          ? (['vocht','druk','medicatie','dialyse','taxi','agenda','archief'].includes(currentPageKey) ? currentPageKey : 'alles')
+          : moduleKey;
+
+        const sel = document.getElementById('pdfModuleSelect');
+        if (sel) sel.value = mod;
+
+        if (presetFrom && presetTo) {
+          document.getElementById('pdfDateFrom').value = presetFrom;
+          document.getElementById('pdfDateTo').value = presetTo;
+        } else {
+          window.setPdfRangePreset('30d');
+        }
+        document.getElementById('periodPdfModalBackdrop').style.display = 'flex';
+      };
+
+      window.closePeriodPdfModal = function() {
+        document.getElementById('periodPdfModalBackdrop').style.display = 'none';
+      };
+
+      async function generateProfessionalPeriodPdf(moduleKey, fromStr, toStr) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('PDF-bibliotheek niet geladen. Controleer internet en ververs.');
+        }
+
+        const today = todayStr();
+        const [cfg, vochtRaw, bdRaw, gwRaw, diaRaw, taxRaw, medToday, medArchRaw, agRaw, archRaw] = await Promise.all([
+          window.LWApp.getConfig(),
+          window.LWDB.getOnce('vocht/logs'),
+          window.LWDB.getOnce('bloeddruk/logs'),
+          window.LWDB.getOnce('gewicht/logs'),
+          window.LWDB.getOnce('dialyse/sessies'),
+          window.LWDB.getOnce('taxi/ritten'),
+          window.LWDB.getOnce(`medicatie/daglijst/${today}`),
+          window.LWDB.getOnce('medicatie/archief'),
+          window.LWDB.getOnce('agenda/items'),
+          window.LWDB.getOnce('archief/items')
+        ]);
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+
+        const moduleTitles = {
+          alles: 'Compleet Totaaloverzicht',
+          vocht: 'Vocht & Consumpties Overzicht',
+          druk: 'Bloeddruk, Hartslag & Gewicht Overzicht',
+          medicatie: 'Medicatie Overzicht (Ingeslikt)',
+          dialyse: 'Dialyse Sessies Overzicht',
+          taxi: 'Taxi & Vervoer Overzicht',
+          agenda: 'Agenda & Planning Overzicht',
+          archief: 'Archief Documenten & Registraties'
+        };
+
+        const titleText = moduleTitles[moduleKey] || 'Periode Overzicht';
+        const periodLabel = (fromStr <= '2020-01-01' && toStr >= '2099-01-01')
+          ? 'Alle beschikbare gegevens'
+          : `${fromStr} t/m ${toStr}`;
+
+        // Professionele blauwe headerbalk
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 28, 'F');
+        doc.setFillColor(2, 132, 199);
+        doc.rect(0, 26, pageW, 2, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(15);
+        doc.text('L. Wagt Data - Medisch & Persoonlijk Rapport', 14, 12);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text(`${safePdfText(titleText)}  |  Periode: ${periodLabel}`, 14, 20);
+
+        doc.setFontSize(8.5);
+        doc.text(`Aangemaakt: ${today} ${nowTimeStr()}`, pageW - 14, 20, { align: 'right' });
+
+        let y = 36;
+
+        function ensureSpace(needed = 24) {
+          if (y + needed > pageH - 18) {
+            doc.addPage();
+            y = 18;
+          }
+        }
+
+        function addSectionHeader(label, summaryLine) {
+          ensureSpace(22);
+          doc.setFillColor(241, 245, 249);
+          doc.setDrawColor(203, 213, 225);
+          doc.roundedRect(14, y, pageW - 28, summaryLine ? 13 : 8, 2, 2, 'FD');
+
+          doc.setTextColor(15, 23, 42);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.text(safePdfText(label), 17, y + 5.5);
+
+          if (summaryLine) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(51, 65, 85);
+            doc.text(safePdfText(summaryLine), 17, y + 10.5);
+          }
+          y += (summaryLine ? 16 : 11);
+        }
+
+        function renderTable(headCols, bodyRows) {
+          if (!bodyRows.length) {
+            ensureSpace(10);
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(9.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Geen registraties gevonden in deze periode.', 16, y + 4);
+            y += 10;
+            return;
+          }
+
+          doc.autoTable({
+            startY: y,
+            head: [headCols],
+            body: bodyRows,
+            margin: { left: 14, right: 14 },
+            styles: {
+              font: 'helvetica',
+              fontSize: 8.5,
+              cellPadding: 2.6,
+              textColor: [15, 23, 42],
+              lineColor: [226, 232, 240],
+              lineWidth: 0.2
+            },
+            headStyles: {
+              fillColor: [2, 132, 199],
+              textColor: [255, 255, 255],
+              fontStyle: 'bold'
+            },
+            alternateRowStyles: {
+              fillColor: [248, 250, 252]
+            },
+            didDrawPage: function(data) {
+              y = data.cursor.y + 8;
+            }
+          });
+          y = doc.lastAutoTable.finalY + 8;
+        }
+
+        // 1. VOCHT
+        if (moduleKey === 'alles' || moduleKey === 'vocht') {
+          const rows = toArr(vochtRaw)
+            .filter(r => inDateRange(r.datum, fromStr, toStr))
+            .sort((a, b) => `${a.datum} ${a.tijd || ''}`.localeCompare(`${b.datum} ${b.tijd || ''}`));
+
+          const totalMl = rows.reduce((s, r) => s + (Number(r.ml) || 0), 0);
+          const uniqueDays = new Set(rows.map(r => r.datum)).size || 1;
+          const avgMl = Math.round(totalMl / uniqueDays);
+
+          addSectionHeader(
+            '1. Vocht & Consumpties',
+            `Aantal items: ${rows.length} | Totaal: ${totalMl} ml | Gemiddeld per actieve dag: ${avgMl} ml (Limiet: ${cfg.vochtLimiet || 1000} ml/dag)`
+          );
+          renderTable(
+            ['Datum', 'Tijd', 'Consumptie / Produkt', 'Hoeveelheid (ml)', 'Opmerking'],
+            rows.map(r => [
+              safePdfText(r.datum),
+              safePdfText(r.tijd || '-'),
+              safePdfText(r.produkt || r.naam || '-'),
+              `${Number(r.ml) || 0} ml`,
+              safePdfText(r.opmerking || '')
+            ])
+          );
+        }
+
+        // 2. BLOEDDRUK & GEWICHT
+        if (moduleKey === 'alles' || moduleKey === 'druk') {
+          const bdRows = toArr(bdRaw)
+            .filter(r => inDateRange(r.datum, fromStr, toStr))
+            .sort((a, b) => `${a.datum} ${a.tijd || ''}`.localeCompare(`${b.datum} ${b.tijd || ''}`));
+
+          const avgSys = bdRows.length ? Math.round(bdRows.reduce((s, r) => s + (Number(r.boven) || 0), 0) / bdRows.length) : 0;
+          const avgDia = bdRows.length ? Math.round(bdRows.reduce((s, r) => s + (Number(r.onder) || 0), 0) / bdRows.length) : 0;
+          const avgHr = bdRows.length ? Math.round(bdRows.reduce((s, r) => s + (Number(r.hartslag) || 0), 0) / bdRows.length) : 0;
+
+          addSectionHeader(
+            '2A. Bloeddruk & Hartslag',
+            bdRows.length
+              ? `Metingen: ${bdRows.length} | Gemiddelde bloeddruk: ${avgSys}/${avgDia} mmHg | Gemiddelde hartslag: ${avgHr} bpm`
+              : 'Geen bloeddrukmetingen in deze periode'
+          );
+          renderTable(
+            ['Datum', 'Tijd', 'Bovendruk', 'Onderdruk', 'Hartslag', 'Opmerking'],
+            bdRows.map(r => [
+              safePdfText(r.datum),
+              safePdfText(r.tijd || '-'),
+              `${r.boven || '-'} mmHg`,
+              `${r.onder || '-'} mmHg`,
+              `${r.hartslag || '-'} bpm`,
+              safePdfText(r.opmerking || '')
+            ])
+          );
+
+          const gwRows = toArr(gwRaw)
+            .filter(r => inDateRange(r.datum, fromStr, toStr))
+            .sort((a, b) => `${a.datum} ${a.tijd || ''}`.localeCompare(`${b.datum} ${b.tijd || ''}`));
+
+          addSectionHeader(
+            '2B. Lichaamsgewicht & UF-advies',
+            `Metingen: ${gwRows.length} | Ingesteld drooggewicht: ${cfg.droogGewicht || 109.0} kg`
+          );
+          renderTable(
+            ['Datum', 'Tijd', 'Moment', 'Gewicht (kg)', 'Verschil droog', 'Opmerking'],
+            gwRows.map(r => {
+              const kg = Number(r.gewicht) || 0;
+              const diff = kg ? (kg - (Number(cfg.droogGewicht) || 109)).toFixed(1) + ' kg' : '-';
+              return [
+                safePdfText(r.datum),
+                safePdfText(r.tijd || '-'),
+                safePdfText(r.moment || '-'),
+                kg ? `${kg.toFixed(1)} kg` : '-',
+                diff,
+                safePdfText(r.opmerking || '')
+              ];
+            })
+          );
+        }
+
+        // 3. MEDICATIE (INGESLIKT)
+        if (moduleKey === 'alles' || moduleKey === 'medicatie') {
+          const medRows = [];
+          if (medToday && Array.isArray(medToday.items)) {
+            const dStr = medToday.datum || today;
+            if (inDateRange(dStr, fromStr, toStr)) {
+              medToday.items.forEach(it => {
+                if (it && it.ingenomen) medRows.push(Object.assign({}, it, { datum: dStr }));
+              });
+            }
+          }
+          toArr(medArchRaw).forEach(arch => {
+            if (arch && inDateRange(arch.datum, fromStr, toStr) && Array.isArray(arch.items)) {
+              arch.items.forEach(it => {
+                if (it && it.ingenomen) medRows.push(Object.assign({}, it, { datum: arch.datum }));
+              });
+            }
+          });
+          medRows.sort((a, b) => `${a.datum} ${a.tijd || ''}`.localeCompare(`${b.datum} ${b.tijd || ''}`));
+
+          addSectionHeader(
+            '3. Medicatie (Ingeslikte doseringen)',
+            `Aantal ingenomen doseringen in periode: ${medRows.length}`
+          );
+          renderTable(
+            ['Datum', 'Tijd', 'Blok', 'Medicijn', 'Dosering / Sterkte'],
+            medRows.map(r => [
+              safePdfText(r.datum),
+              safePdfText(r.tijd || '-'),
+              safePdfText(r.blok || '-'),
+              safePdfText(r.naam || '-'),
+              safePdfText(r.inname || r.sterkte || '-')
+            ])
+          );
+        }
+
+        // 4. DIALYSE
+        if (moduleKey === 'alles' || moduleKey === 'dialyse') {
+          const diaRows = toArr(diaRaw)
+            .filter(r => inDateRange(r.start || r.afspraak || r.datum, fromStr, toStr))
+            .sort((a, b) => String(a.start || a.afspraak || '').localeCompare(String(b.start || b.afspraak || '')));
+
+          addSectionHeader(
+            '4. Dialyse Sessies',
+            `Aantal sessies in periode: ${diaRows.length}`
+          );
+          renderTable(
+            ['Start', 'Stop', 'Type', 'Kant/Bed', 'UF Advies / Verwijderd', 'Verpleging'],
+            diaRows.map(r => [
+              safePdfText((r.start || r.afspraak || '-').replace('T', ' ')),
+              safePdfText((r.stop || '-').replace('T', ' ')),
+              safePdfText(r.typeSess || 'Dag'),
+              `K${r.kant || '-'} / B${r.bed || '-'}`,
+              safePdfText(`${r.ufAdvies ? r.ufAdvies + ' L' : '-'} ${r.ufWerkelijk ? '(' + r.ufWerkelijk + ' L)' : ''}`),
+              safePdfText(r.verpleging || '-')
+            ])
+          );
+        }
+
+        // 5. TAXI & VERVOER
+        if (moduleKey === 'alles' || moduleKey === 'taxi') {
+          const taxRows = toArr(taxRaw)
+            .filter(r => inDateRange(r.start || r.afspraak || r.datum, fromStr, toStr))
+            .sort((a, b) => String(a.start || a.afspraak || '').localeCompare(String(b.start || b.afspraak || '')));
+
+          addSectionHeader(
+            '5. Taxi & Vervoer',
+            `Aantal ritten in periode: ${taxRows.length}`
+          );
+          renderTable(
+            ['Datum & Start', 'Stop', 'Vervoerder', 'Route', 'Status / Chauffeur'],
+            taxRows.map(r => [
+              safePdfText((r.start || r.afspraak || '-').replace('T', ' ')),
+              safePdfText((r.stop || '-').slice(11, 16) || '-'),
+              safePdfText(r.bedrijf || '-'),
+              safePdfText(r.route || r.naar || '-'),
+              safePdfText(`${r.status || ''} ${r.chauffeur ? '(' + r.chauffeur + ')' : ''}`)
+            ])
+          );
+        }
+
+        // 6. AGENDA
+        if (moduleKey === 'alles' || moduleKey === 'agenda') {
+          const agRows = toArr(agRaw)
+            .filter(r => inDateRange(r.datum, fromStr, toStr))
+            .sort((a, b) => `${a.datum} ${a.startTijd || ''}`.localeCompare(`${b.datum} ${b.startTijd || ''}`));
+
+          addSectionHeader(
+            '6. Agenda & Planning',
+            `Aantal afspraken in periode: ${agRows.length}`
+          );
+          renderTable(
+            ['Datum', 'Tijd', 'Afspraak', 'Locatie', 'Notitie'],
+            agRows.map(r => [
+              safePdfText(r.datum),
+              r.heleDag ? 'Hele dag' : safePdfText(`${r.startTijd || ''}${r.eindTijd ? ' - ' + r.eindTijd : ''}`),
+              safePdfText(r.titel || '-'),
+              safePdfText(r.locatie || '-'),
+              safePdfText(r.notitie || '')
+            ])
+          );
+        }
+
+        // 7. ARCHIEF
+        if (moduleKey === 'alles' || moduleKey === 'archief') {
+          const archRows = toArr(archRaw)
+            .filter(r => inDateRange(r.datum || r.createdAt, fromStr, toStr))
+            .sort((a, b) => String(a.datum || a.createdAt || '').localeCompare(String(b.datum || b.createdAt || '')));
+
+          addSectionHeader(
+            '7. Archief Documenten & Overzicht',
+            `Aantal gearchiveerde items in periode: ${archRows.length}`
+          );
+          renderTable(
+            ['Datum', 'Categorie', 'Titel / Omschrijving', 'Bestand / Link'],
+            archRows.map(r => [
+              safePdfText((r.datum || r.createdAt || '-').slice(0, 10)),
+              safePdfText(r.categorie || r.type || 'Archief'),
+              safePdfText(r.titel || r.naam || r.omschrijving || '-'),
+              safePdfText(r.bestandsnaam || (r.driveUrl ? 'Google Drive koppeling' : 'Opgeslagen in app'))
+            ])
+          );
+        }
+
+        // Paginanummers onderaan elk blad
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(`L. Wagt Data  •  ${safePdfText(titleText)} (${periodLabel})`, 14, pageH - 8);
+          doc.text(`Pagina ${i} van ${totalPages}`, pageW - 14, pageH - 8, { align: 'right' });
+        }
+
+        const safeFileName = `L_Wagt_${moduleKey}_${fromStr}_tm_${toStr}.pdf`;
+        doc.save(safeFileName);
+        return safeFileName;
+      }
+
+      window.runPeriodPdfExport = async function() {
+        const mod = document.getElementById('pdfModuleSelect').value || 'alles';
+        const fromStr = document.getElementById('pdfDateFrom').value || '2020-01-01';
+        const toStr = document.getElementById('pdfDateTo').value || '2099-12-31';
+        const btn = document.getElementById('runPeriodPdfBtn');
+
+        if (fromStr > toStr) {
+          showToast('De begindatum mag niet na de einddatum liggen.', 'error');
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ PDF opbouwen...';
+        }
+        try {
+          const fname = await generateProfessionalPeriodPdf(mod, fromStr, toStr);
+          window.closePeriodPdfModal();
+          showToast(`PDF gedownload: ${fname}`);
+        } catch (err) {
+          showToast('Fout bij maken PDF: ' + err.message, 'error');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '📥 Maak & Download PDF';
+          }
+        }
+      };
+
       window.LWDB = {
         async getOnce(path) {
           const clean = String(path || '').replace(/^\/+|\/+$/g, '');
@@ -1111,9 +1533,12 @@
         todayStr,
         nowTimeStr,
         nowDateTimeLocalStr,
+        shiftDaysStr,
         esc,
         showToast,
         updateVochtHeader,
+        exportPeriodPdf: generateProfessionalPeriodPdf,
+        openPeriodPdfModal: window.openPeriodPdfModal,
         async getConfig() {
           const remote = (await window.LWDB.getOnce('config')) || {};
           return Object.assign({}, defaultConfig, remote, {
@@ -1128,15 +1553,35 @@
         }
       };
 
+      function injectOverviewPdfBar(container, pageKey) {
+        const pdfModules = ['vocht', 'druk', 'medicatie', 'dialyse', 'taxi', 'agenda'];
+        if (!pdfModules.includes(pageKey)) return;
+
+        const bar = document.createElement('div');
+        bar.className = 'pdf-bar-card';
+        bar.innerHTML = `
+          <div style="font-size:12.5px; font-weight:800; color:var(--text);">
+            📄 Overzicht exporteren als professionele PDF
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="now-btn" onclick="window.openPeriodPdfModal('${pageKey}')">📅 Periode PDF kiezen</button>
+            <button type="button" class="now-btn" onclick="window.openPeriodPdfModal('alles')">📊 Totaalrapport PDF</button>
+          </div>
+        `;
+        const firstTitle = container.querySelector('.section-title');
+        if (firstTitle && firstTitle.nextSibling) {
+          container.insertBefore(bar, firstTitle.nextSibling);
+        } else {
+          container.prepend(bar);
+        }
+      }
+
       function executeFragmentScripts(container) {
         const scripts = Array.from(container.querySelectorAll('script'));
         scripts.forEach(oldScript => {
           const newScript = document.createElement('script');
-          if (oldScript.src) {
-            newScript.src = oldScript.src;
-          } else {
-            newScript.textContent = oldScript.textContent;
-          }
+          if (oldScript.src) newScript.src = oldScript.src;
+          else newScript.textContent = oldScript.textContent;
           oldScript.parentNode.replaceChild(newScript, oldScript);
         });
       }
@@ -1158,6 +1603,7 @@
           if (!resp.ok) throw new Error('Kan ' + file + ' niet laden');
           const html = await resp.text();
           container.innerHTML = html;
+          injectOverviewPdfBar(container, key);
           executeFragmentScripts(container);
         } catch (err) {
           container.innerHTML = `<div class="overview-card">Fout bij laden van <strong>${esc(file)}</strong>: ${esc(err.message)}</div>`;
