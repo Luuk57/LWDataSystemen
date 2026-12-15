@@ -1,0 +1,572 @@
+<style>
+  .arc-audio-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    display: inline-block;
+    animation: pulseRec 1s infinite;
+  }
+  @keyframes pulseRec {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+  .arc-preview-box {
+    margin-top: 8px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px;
+    text-align: center;
+  }
+  .arc-preview-box img {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 7px;
+  }
+  .arc-filter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .arc-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--accent-2);
+  }
+</style>
+
+<div class="section-title">
+  <span>🗂️ Digitaal Archief</span>
+  <a href="https://drive.google.com/drive/folders/1NdnOB7oFOrQlKEY4zj6bd-YVeDAwj2AK" target="_blank" rel="noopener" class="now-btn" style="text-decoration:none;">📂 Open Drive</a>
+</div>
+
+<div class="sub-tabs-3">
+  <button type="button" id="arcTabToevoegen" class="sub-tab-btn active" onclick="window.__arcSwitchTab('toevoegen')">➕ Nieuw / Scan</button>
+  <button type="button" id="arcTabOverzicht" class="sub-tab-btn" onclick="window.__arcSwitchTab('overzicht')">📚 Overzicht</button>
+  <button type="button" id="arcTabHoofdstuk" class="sub-tab-btn" onclick="window.__arcSwitchTab('hoofdstuk')">📁 Hoofdstukken</button>
+</div>
+
+<!-- TAB 1: SCANNEN, GELUID OPNEMEN & OPSLAAN -->
+<div id="arcViewToevoegen">
+  <div class="settings-box">
+    <div class="quick-label">
+      <span>1. Document scannen / bestand kiezen of geluid opnemen</span>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>📷 Camera scan (document/foto)</label>
+        <input type="file" id="arcCamInput" accept="image/*" capture="environment" onchange="window.__arcHandleFile(this)">
+      </div>
+      <div>
+        <label>📄 Bestand / PDF / Afbeelding kiezen</label>
+        <input type="file" id="arcFileInput" accept="image/*,application/pdf,.doc,.docx,.txt,audio/*" onchange="window.__arcHandleFile(this)">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>🎙️ Geluidsopname maken (spraakmemo / gesprek)</label>
+      <div class="arc-audio-bar">
+        <button type="button" id="arcRecStartBtn" class="add-btn" onclick="window.__arcStartAudio()">🔴 Start opname</button>
+        <button type="button" id="arcRecStopBtn" class="del-pill" style="display:none;" onclick="window.__arcStopAudio()">⏹️ Stop opname</button>
+        <span id="arcRecStatus" style="font-size:12px; color:var(--muted);">Klaar om op te nemen</span>
+      </div>
+      <div id="arcAudioPreviewWrap" style="display:none; margin-top:8px;">
+        <audio id="arcAudioPlayer" controls style="width:100%;"></audio>
+      </div>
+    </div>
+
+    <div id="arcFilePreviewWrap" class="arc-preview-box" style="display:none;"></div>
+  </div>
+
+  <form id="arcForm" class="settings-box">
+    <div class="quick-label">
+      <span>2. Gegevens &amp; Map-indeling (Google Drive)</span>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>📁 Hoofdstuk / Submap in Drive</label>
+        <select id="arcHoofdstukSelect" required></select>
+      </div>
+      <div>
+        <label>👤 Persoon</label>
+        <input type="text" id="arcPersoon" list="arcPersonenList" placeholder="Bijv. Luuk, Vrouw, Ziekenhuis" required>
+        <datalist id="arcPersonenList">
+          <option value="Luuk">
+          <option value="Gezin">
+          <option value="Ziekenhuis / Dialyse">
+          <option value="Belasting / Gemeente">
+          <option value="Overig">
+        </datalist>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>📝 Filenaam (zonder extensie)</label>
+        <input type="text" id="arcFilenaam" placeholder="Bijv. Uitslag_Bloedonderzoek_Dec" required>
+      </div>
+      <div>
+        <label>🏷️ Onderwerp</label>
+        <input type="text" id="arcOnderwerp" placeholder="Bijv. Labuitslag, Factuur, Memo" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>📅 Datum</label>
+        <input type="date" id="arcDatum" required>
+      </div>
+      <div>
+        <label>🗒️ Extra notitie (optioneel)</label>
+        <input type="text" id="arcNotitie" placeholder="Korte toelichting">
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn" id="arcSaveBtn">☁️ Opslaan in Google Drive (Digitaal Archief)</button>
+  </form>
+</div>
+
+<!-- TAB 2: OVERZICHT & ZOEKEN -->
+<div id="arcViewOverzicht" style="display:none;">
+  <div class="settings-box">
+    <div class="arc-filter-grid">
+      <div>
+        <label>Filter op Hoofdstuk</label>
+        <select id="arcFilterHoofdstuk" onchange="window.__arcRenderList()">
+          <option value="">Alle hoofdstukken</option>
+        </select>
+      </div>
+      <div>
+        <label>Filter op Persoon</label>
+        <select id="arcFilterPersoon" onchange="window.__arcRenderList()">
+          <option value="">Alle personen</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <input type="search" id="arcSearchInput" placeholder="🔍 Zoek op filenaam, onderwerp of persoon..." oninput="window.__arcRenderList()">
+    </div>
+  </div>
+
+  <div id="arcListContainer"></div>
+</div>
+
+<!-- TAB 3: HOOFDSTUKKEN / MAPPEN & DRIVE KOPPELING -->
+<div id="arcViewHoofdstuk" style="display:none;">
+  <div class="settings-box">
+    <div class="quick-label">
+      <span>Hoofdstukken (Submappen in Digitaal Archief)</span>
+    </div>
+    <div class="add-inline">
+      <input type="text" id="arcNewChapterInput" placeholder="Nieuw hoofdstuk (bijv. Medisch, Verzekering, Geluidsmemo)">
+      <button type="button" class="add-btn" onclick="window.__arcAddChapter()">＋ Toevoegen</button>
+    </div>
+    <div class="chip-list" id="arcChapterChips"></div>
+  </div>
+
+  <div class="settings-box">
+    <div class="quick-label">
+      <span>Google Apps Script Upload-URL (Drive koppeling)</span>
+    </div>
+    <p class="overview-sub" style="margin-top:0;">
+      Plak hier de Web App URL van je Google Apps Script zodat scans, foto's en geluidsopnames rechtstreeks in je Drive-map <strong>Digitaal Archief</strong> worden gezet.
+    </p>
+    <div class="form-group">
+      <input type="url" id="arcScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <button type="button" class="submit-btn" onclick="window.__arcSaveScriptUrl()">💾 Koppeling Opslaan</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const ROOT_FOLDER_ID = '1NdnOB7oFOrQlKEY4zj6bd-YVeDAwj2AK';
+    const DB_ITEMS_PATH = 'archief/items';
+    const DB_CHAPTERS_PATH = 'archief/hoofdstukken';
+    const DEFAULT_CHAPTERS = ['Algemeen', 'Medisch & Dialyse', 'Financiën & Facturen', 'Verzekeringen', 'Persoonlijk', 'Geluidsopnames'];
+
+    let items = [];
+    let chapters = [];
+    let currentBlob = null;
+    let currentFileName = '';
+    let currentMimeType = '';
+    let currentKind = 'document';
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recTimer = null;
+    let recSeconds = 0;
+
+    function p2(n) { return n < 10 ? '0' + n : String(n); }
+
+    window.__arcSwitchTab = function(tab) {
+      ['Toevoegen', 'Overzicht', 'Hoofdstuk'].forEach(t => {
+        const key = t.toLowerCase();
+        document.getElementById('arcTab' + t).classList.toggle('active', key === tab);
+        document.getElementById('arcView' + t).style.display = key === tab ? 'block' : 'none';
+      });
+      if (tab === 'overzicht') window.__arcRenderList();
+      if (tab === 'hoofdstuk') renderChaptersUI();
+    };
+
+    function populateChapterSelects() {
+      const sel = document.getElementById('arcHoofdstukSelect');
+      const flt = document.getElementById('arcFilterHoofdstuk');
+      const curSel = sel.value;
+      const curFlt = flt.value;
+
+      sel.innerHTML = chapters.map(c => `<option value="${window.LWApp.esc(c)}">${window.LWApp.esc(c)}</option>`).join('');
+      if (curSel && chapters.includes(curSel)) sel.value = curSel;
+
+      flt.innerHTML = '<option value="">Alle hoofdstukken</option>' +
+        chapters.map(c => `<option value="${window.LWApp.esc(c)}">${window.LWApp.esc(c)}</option>`).join('');
+      flt.value = curFlt || '';
+    }
+
+    function populatePersonFilter() {
+      const flt = document.getElementById('arcFilterPersoon');
+      const cur = flt.value;
+      const unique = Array.from(new Set(items.map(i => (i.persoon || '').trim()).filter(Boolean))).sort();
+      flt.innerHTML = '<option value="">Alle personen</option>' +
+        unique.map(p => `<option value="${window.LWApp.esc(p)}">${window.LWApp.esc(p)}</option>`).join('');
+      flt.value = cur || '';
+    }
+
+    function renderChaptersUI() {
+      const wrap = document.getElementById('arcChapterChips');
+      wrap.innerHTML = chapters.map((c, idx) => `
+        <span class="chip">
+          📁 ${window.LWApp.esc(c)}
+          ${chapters.length > 1 ? `<button type="button" class="chip-del" onclick="window.__arcRemoveChapter(${idx})">✕</button>` : ''}
+        </span>
+      `).join('');
+    }
+
+    window.__arcAddChapter = async function() {
+      const inp = document.getElementById('arcNewChapterInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!chapters.includes(name)) {
+        chapters.push(name);
+        await window.LWDB.set(DB_CHAPTERS_PATH, chapters);
+        populateChapterSelects();
+        renderChaptersUI();
+      }
+      inp.value = '';
+      window.LWApp.showToast('Hoofdstuk "' + name + '" toegevoegd.');
+    };
+
+    window.__arcRemoveChapter = async function(idx) {
+      const name = chapters[idx];
+      if (!name || !confirm(`Hoofdstuk "${name}" uit de keuzelijst verwijderen?`)) return;
+      chapters.splice(idx, 1);
+      await window.LWDB.set(DB_CHAPTERS_PATH, chapters);
+      populateChapterSelects();
+      renderChaptersUI();
+    };
+
+    window.__arcSaveScriptUrl = async function() {
+      const url = document.getElementById('arcScriptUrlInput').value.trim();
+      const cfg = await window.LWApp.getConfig();
+      cfg.driveScriptUrl = url;
+      await window.LWApp.saveConfig(cfg);
+      window.LWApp.showToast('Google Drive koppeling opgeslagen.');
+    };
+
+    window.__arcHandleFile = function(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      currentBlob = file;
+      currentFileName = file.name;
+      currentMimeType = file.type || 'application/octet-stream';
+      currentKind = currentMimeType.startsWith('audio/') ? 'audio' : (currentMimeType.startsWith('image/') ? 'scan' : 'document');
+
+      const baseName = file.name.replace(/\.[^/.]+$/, '');
+      const fnInp = document.getElementById('arcFilenaam');
+      if (!fnInp.value.trim()) fnInp.value = baseName;
+
+      const prev = document.getElementById('arcFilePreviewWrap');
+      prev.style.display = 'block';
+      if (currentMimeType.startsWith('image/')) {
+        const url = URL.createObjectURL(file);
+        prev.innerHTML = `<img src="${url}" alt="Scan voorbeeld"><div class="overview-sub" style="margin-top:4px;">${window.LWApp.esc(file.name)} (${Math.round(file.size / 1024)} KB)</div>`;
+      } else {
+        prev.innerHTML = `<div class="overview-main">📎 ${window.LWApp.esc(file.name)}</div><div class="overview-sub">${Math.round(file.size / 1024)} KB</div>`;
+      }
+    };
+
+    window.__arcStartAudio = async function() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const mime = mediaRecorder.mimeType || 'audio/webm';
+          const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('ogg') ? 'ogg' : 'webm');
+          const blob = new Blob(audioChunks, { type: mime });
+          currentBlob = blob;
+          currentMimeType = mime;
+          currentKind = 'audio';
+          currentFileName = `Opname_${window.LWApp.todayStr()}_${window.LWApp.nowTimeStr().replace(':', '-')}.${ext}`;
+
+          const audioUrl = URL.createObjectURL(blob);
+          const player = document.getElementById('arcAudioPlayer');
+          player.src = audioUrl;
+          document.getElementById('arcAudioPreviewWrap').style.display = 'block';
+
+          const fnInp = document.getElementById('arcFilenaam');
+          if (!fnInp.value.trim()) {
+            fnInp.value = `Geluidsopname_${window.LWApp.todayStr()}_${window.LWApp.nowTimeStr().replace(':', '')}`;
+          }
+          if (chapters.includes('Geluidsopnames')) {
+            document.getElementById('arcHoofdstukSelect').value = 'Geluidsopnames';
+          }
+        };
+
+        mediaRecorder.start();
+        recSeconds = 0;
+        document.getElementById('arcRecStartBtn').style.display = 'none';
+        document.getElementById('arcRecStopBtn').style.display = 'inline-block';
+        document.getElementById('arcRecStatus').innerHTML = `<span class="rec-dot"></span> Opnemen... 00:00`;
+
+        recTimer = setInterval(() => {
+          recSeconds++;
+          const m = Math.floor(recSeconds / 60);
+          const s = recSeconds % 60;
+          document.getElementById('arcRecStatus').innerHTML = `<span class="rec-dot"></span> Opnemen... ${p2(m)}:${p2(s)}`;
+        }, 1000);
+      } catch (err) {
+        window.LWApp.showToast('Microfoon niet beschikbaar: ' + err.message, 'error');
+      }
+    };
+
+    window.__arcStopAudio = function() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      clearInterval(recTimer);
+      document.getElementById('arcRecStartBtn').style.display = 'inline-block';
+      document.getElementById('arcRecStopBtn').style.display = 'none';
+      document.getElementById('arcRecStatus').textContent = 'Opname klaar om op te slaan';
+    };
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const idx = res.indexOf(',');
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function getExtensionFromMime(mime, origName) {
+      const m = (origName || '').match(/\.([a-zA-Z0-9]+)$/);
+      if (m) return m[1].toLowerCase();
+      if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpg';
+      if (mime.includes('png')) return 'png';
+      if (mime.includes('webp')) return 'webp';
+      if (mime.includes('pdf')) return 'pdf';
+      if (mime.includes('mp4') || mime.includes('m4a')) return 'm4a';
+      if (mime.includes('ogg')) return 'ogg';
+      if (mime.includes('webm')) return 'webm';
+      return 'bin';
+    }
+
+    document.getElementById('arcForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (!currentBlob) {
+        window.LWApp.showToast('Maak eerst een scan, kies een bestand of neem geluid op.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('arcSaveBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Bezig met uploaden naar Google Drive...';
+
+      try {
+        const cfg = await window.LWApp.getConfig();
+        const hoofdstuk = document.getElementById('arcHoofdstukSelect').value || 'Algemeen';
+        const persoon = document.getElementById('arcPersoon').value.trim();
+        const rawNaam = document.getElementById('arcFilenaam').value.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const onderwerp = document.getElementById('arcOnderwerp').value.trim();
+        const datum = document.getElementById('arcDatum').value || window.LWApp.todayStr();
+        const notitie = document.getElementById('arcNotitie').value.trim();
+
+        const ext = getExtensionFromMime(currentMimeType, currentFileName);
+        const fullFileName = `${rawNaam}.${ext}`;
+
+        let driveFileUrl = `https://drive.google.com/drive/folders/${ROOT_FOLDER_ID}`;
+        let driveSubfolderUrl = driveFileUrl;
+        let uploadedToDrive = false;
+
+        if (cfg.driveScriptUrl) {
+          const base64Data = await blobToBase64(currentBlob);
+          const payload = {
+            action: 'uploadArchive',
+            rootFolderId: ROOT_FOLDER_ID,
+            hoofdstuk,
+            persoon,
+            onderwerp,
+            datum,
+            notitie,
+            fileName: fullFileName,
+            mimeType: currentMimeType,
+            base64Data
+          };
+
+          const resp = await fetch(cfg.driveScriptUrl, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          const result = await resp.json();
+          if (!result || !result.ok) {
+            throw new Error((result && result.error) || 'Upload naar Google Drive mislukt');
+          }
+          driveFileUrl = result.fileUrl || driveFileUrl;
+          driveSubfolderUrl = result.folderUrl || driveSubfolderUrl;
+          uploadedToDrive = true;
+        }
+
+        const record = {
+          id: 'arc_' + Date.now(),
+          hoofdstuk,
+          persoon,
+          filenaam: fullFileName,
+          onderwerp,
+          datum,
+          tijd: window.LWApp.nowTimeStr(),
+          notitie,
+          kind: currentKind,
+          mimeType: currentMimeType,
+          driveFileUrl,
+          driveSubfolderUrl,
+          uploadedToDrive
+        };
+
+        items.unshift(record);
+        await window.LWDB.set(DB_ITEMS_PATH, items);
+
+        // Reset formulier & media
+        document.getElementById('arcForm').reset();
+        document.getElementById('arcDatum').value = window.LWApp.todayStr();
+        document.getElementById('arcFilePreviewWrap').style.display = 'none';
+        document.getElementById('arcAudioPreviewWrap').style.display = 'none';
+        document.getElementById('arcRecStatus').textContent = 'Klaar om op te nemen';
+        currentBlob = null;
+        currentFileName = '';
+
+        populatePersonFilter();
+        window.LWApp.showToast(
+          uploadedToDrive
+            ? 'Opgeslagen in Google Drive > Digitaal Archief > ' + hoofdstuk
+            : 'Opgeslagen in archieflijst (vul onder Hoofdstukken je Drive Script-URL in voor directe upload).'
+        );
+        window.__arcSwitchTab('overzicht');
+      } catch (err) {
+        window.LWApp.showToast('Fout: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☁️ Opslaan in Google Drive (Digitaal Archief)';
+      }
+    });
+
+    window.__arcDeleteItem = async function(id) {
+      if (!confirm('Dit item uit het archief-overzicht verwijderen?')) return;
+      items = items.filter(x => x.id !== id);
+      await window.LWDB.set(DB_ITEMS_PATH, items);
+      populatePersonFilter();
+      window.__arcRenderList();
+      window.LWApp.showToast('Archief-item verwijderd.');
+    };
+
+    window.__arcRenderList = function() {
+      const fChap = document.getElementById('arcFilterHoofdstuk').value;
+      const fPers = document.getElementById('arcFilterPersoon').value;
+      const q = (document.getElementById('arcSearchInput').value || '').toLowerCase().trim();
+
+      const filtered = items.filter(it => {
+        if (fChap && it.hoofdstuk !== fChap) return false;
+        if (fPers && it.persoon !== fPers) return false;
+        if (q) {
+          const hay = `${it.filenaam} ${it.onderwerp} ${it.persoon} ${it.hoofdstuk} ${it.notitie || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('arcListContainer');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="overview-card">Geen archiefstukken gevonden.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(it => {
+        const icoon = it.kind === 'audio' ? '🎙️' : (it.kind === 'scan' ? '📷' : '📄');
+        return `
+          <div class="overview-card">
+            <div class="overview-head">
+              <span>📁 ${window.LWApp.esc(it.hoofdstuk)} • 👤 ${window.LWApp.esc(it.persoon)}</span>
+              <span>${window.LWApp.esc(it.datum)} ${window.LWApp.esc(it.tijd || '')}</span>
+            </div>
+            <div class="overview-main">${icoon} ${window.LWApp.esc(it.filenaam)}</div>
+            <div class="overview-sub"><strong>Onderwerp:</strong> ${window.LWApp.esc(it.onderwerp)}${it.notitie ? ' — ' + window.LWApp.esc(it.notitie) : ''}</div>
+            <div class="card-actions-bar">
+              <a href="${window.LWApp.esc(it.driveFileUrl)}" target="_blank" rel="noopener" class="edit-pill" style="text-decoration:none;">☁️ Open in Drive</a>
+              <button type="button" class="del-pill" onclick="window.__arcDeleteItem('${window.LWApp.esc(it.id)}')">🗑️ Verwijder</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    (async function initArchief() {
+      document.getElementById('arcDatum').value = window.LWApp.todayStr();
+      const [remoteItems, remoteChapters, cfg] = await Promise.all([
+        window.LWDB.getOnce(DB_ITEMS_PATH),
+        window.LWDB.getOnce(DB_CHAPTERS_PATH),
+        window.LWApp.getConfig()
+      ]);
+
+      items = Array.isArray(remoteItems) ? remoteItems : [];
+      chapters = Array.isArray(remoteChapters) && remoteChapters.length ? remoteChapters : DEFAULT_CHAPTERS.slice();
+
+      if (cfg && cfg.driveScriptUrl) {
+        document.getElementById('arcScriptUrlInput').value = cfg.driveScriptUrl;
+      }
+
+      populateChapterSelects();
+      populatePersonFilter();
+      renderChaptersUI();
+    })();
+  })();
+</script>
