@@ -30,6 +30,24 @@
 
   <form id="tForm">
     <input type="hidden" id="tEditId" value="">
+
+    <div class="form-row">
+      <div>
+        <label>Herhaling (schrijft elke dag apart uit)</label>
+        <select id="tHerhaling" onchange="window.__taxiToggleEind()">
+          <option value="Geen" selected>Geen</option>
+          <option value="Elke dag">Elke dag</option>
+          <option value="Om de dag">Om de dag</option>
+          <option value="Ma-Wo-Vrij">Ma-Wo-Vrij</option>
+          <option value="Di-Do-Za">Di-Do-Za</option>
+        </select>
+      </div>
+      <div id="tEindWrap" style="opacity:0.55;">
+        <label>Einddatum herhaling</label>
+        <input type="date" id="tEinddatum">
+      </div>
+    </div>
+
     <div class="form-row">
       <div>
         <label>Status (Automatisch)</label>
@@ -118,6 +136,11 @@
     let routesLijst = [];
     let cfg = Object.assign({}, window.LWApp.defaultConfig);
 
+    function fmtLocalDt(dt) {
+      const p = n => (n < 10 ? '0' + n : n);
+      return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}T${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    }
+
     function calcRitStatus(r) {
       if ((r.stop || '').trim()) return 'Afgerond';
       if ((r.start || '').trim()) return 'Onderweg';
@@ -135,6 +158,45 @@
       if (afspraakVal) return 'Gepland';
       return 'Gepland';
     }
+
+    function buildHerhalingDates(startDt, herh, eindStr) {
+      if (herh === 'Geen' || !eindStr) return [startDt];
+      const endParts = eindStr.split('-').map(Number);
+      if (endParts.length !== 3 || endParts.some(isNaN)) return [startDt];
+      const endDt = new Date(endParts[0], endParts[1] - 1, endParts[2], 23, 59, 59);
+      if (isNaN(endDt.getTime()) || endDt < startDt) return [startDt];
+
+      const out = [];
+      const cur = new Date(startDt.getTime());
+      let guard = 0;
+      while (cur <= endDt && guard < 366) {
+        const dow = cur.getDay();
+        const ok =
+          herh === 'Elke dag' ||
+          herh === 'Om de dag' ||
+          (herh === 'Ma-Wo-Vrij' && (dow === 1 || dow === 3 || dow === 5)) ||
+          (herh === 'Di-Do-Za' && (dow === 2 || dow === 4 || dow === 6));
+        if (ok) out.push(new Date(cur.getTime()));
+        cur.setDate(cur.getDate() + (herh === 'Om de dag' ? 2 : 1));
+        guard++;
+      }
+      return out.length ? out : [startDt];
+    }
+
+    window.__taxiToggleEind = function() {
+      const h = document.getElementById('tHerhaling').value;
+      const w = document.getElementById('tEindWrap');
+      const e = document.getElementById('tEinddatum');
+      w.style.opacity = h === 'Geen' ? '0.55' : '1';
+      e.required = h !== 'Geen';
+      if (h !== 'Geen' && !e.value) {
+        const baseStr = document.getElementById('tAfspraak').value || document.getElementById('tStart').value || window.LWApp.todayStr();
+        const base = new Date(baseStr.slice(0, 10) + 'T12:00:00');
+        base.setDate(base.getDate() + 14);
+        const p = n => (n < 10 ? '0' + n : n);
+        e.value = `${base.getFullYear()}-${p(base.getMonth() + 1)}-${p(base.getDate())}`;
+      }
+    };
 
     window.__taxiSub = function(tab) {
       ['invoer', 'vandaag', 'overzicht', 'archief'].forEach(t => {
@@ -368,6 +430,10 @@
       const r = ritten[idx];
       if (!r) return;
       document.getElementById('tEditId').value = String(idx);
+      document.getElementById('tHerhaling').value = r.herhaling || 'Geen';
+      document.getElementById('tEinddatum').value = r.einddatum || '';
+      window.__taxiToggleEind();
+
       if (r.bedrijf) {
         if (!cfg.taxiBedrijven.includes(r.bedrijf)) {
           cfg.taxiBedrijven.push(r.bedrijf);
@@ -395,6 +461,8 @@
       document.getElementById('tEditBanner').style.display = 'none';
       document.getElementById('tSaveBtn').textContent = '💾 Rit Opslaan';
       document.getElementById('tForm').reset();
+      document.getElementById('tHerhaling').value = 'Geen';
+      window.__taxiToggleEind();
       if (cfg.taxiBedrijven && cfg.taxiBedrijven.length) {
         document.getElementById('tBedrijf').value = cfg.taxiBedrijven[0];
         window.__taxiHighlightTile();
@@ -416,32 +484,67 @@
       const routeVal = document.getElementById('tRoute').value.trim();
       await learnRoute(routeVal);
 
-      const item = {
-        status: document.getElementById('tStatus').value,
-        bedrijf: document.getElementById('tBedrijf').value,
-        afspraak: document.getElementById('tAfspraak').value,
-        start: document.getElementById('tStart').value,
-        stop: document.getElementById('tStop').value,
-        route: routeVal,
-        naar: routeVal,
-        gpsAdres: document.getElementById('tGpsAdres').value.trim(),
-        tussenstopTijd: document.getElementById('tTussenstopTijd').value,
-        chauffeur: document.getElementById('tChauffeur').value.trim(),
-        opmerking: document.getElementById('tOpm').value.trim()
+      const editIdx = document.getElementById('tEditId').value;
+      const herh = document.getElementById('tHerhaling').value;
+      const eind = document.getElementById('tEinddatum').value;
+
+      const afsRaw = document.getElementById('tAfspraak').value;
+      const startRaw = document.getElementById('tStart').value;
+      const stopRaw = document.getElementById('tStop').value;
+
+      const anchorStr = afsRaw || startRaw || window.LWApp.nowDateTimeLocalStr();
+      const anchorDt = new Date(anchorStr);
+      const afsDt = afsRaw ? new Date(afsRaw) : null;
+      const startDt = startRaw ? new Date(startRaw) : null;
+      const stopDt = stopRaw ? new Date(stopRaw) : null;
+
+      const afsOffset = afsDt ? (afsDt.getTime() - anchorDt.getTime()) : null;
+      const startOffset = startDt ? (startDt.getTime() - anchorDt.getTime()) : null;
+      const stopOffset = stopDt ? (stopDt.getTime() - anchorDt.getTime()) : null;
+
+      const buildRitObj = (dt, isFirst) => {
+        const newAfs = afsOffset !== null ? fmtLocalDt(new Date(dt.getTime() + afsOffset)) : '';
+        const newStart = (isFirst && startOffset !== null) ? fmtLocalDt(new Date(dt.getTime() + startOffset)) : '';
+        const newStop = (isFirst && stopOffset !== null) ? fmtLocalDt(new Date(dt.getTime() + stopOffset)) : '';
+        const st = newStop ? 'Afgerond' : (newStart ? 'Onderweg' : 'Gepland');
+
+        return {
+          herhaling: herh,
+          einddatum: eind,
+          status: st,
+          bedrijf: document.getElementById('tBedrijf').value,
+          afspraak: newAfs,
+          start: newStart,
+          stop: newStop,
+          route: routeVal,
+          naar: routeVal,
+          gpsAdres: isFirst ? document.getElementById('tGpsAdres').value.trim() : '',
+          tussenstopTijd: isFirst ? document.getElementById('tTussenstopTijd').value : '',
+          chauffeur: isFirst ? document.getElementById('tChauffeur').value.trim() : '',
+          opmerking: document.getElementById('tOpm').value.trim()
+        };
       };
 
-      const editIdx = document.getElementById('tEditId').value;
+      let aangemaaktAantal = 1;
       if (editIdx !== '') {
-        ritten[Number(editIdx)] = item;
+        ritten[Number(editIdx)] = buildRitObj(anchorDt, true);
       } else {
-        ritten.unshift(item);
+        const dates = buildHerhalingDates(anchorDt, herh, eind);
+        aangemaaktAantal = dates.length;
+        dates.forEach((dt, i) => {
+          ritten.unshift(buildRitObj(dt, i === 0));
+        });
       }
 
       ritten.sort((a, b) => ((b.start || b.afspraak || '').localeCompare(a.start || a.afspraak || '')));
       await window.LWDB.set('taxi/ritten', ritten);
       window.__taxiCancelEdit();
       renderLists();
-      window.LWApp.showToast(`Rit "${item.route}" (${item.status}) opgeslagen.`);
+      window.LWApp.showToast(
+        aangemaaktAantal > 1
+          ? `${aangemaaktAantal} taxiritten apart uitgeschreven en opgeslagen.`
+          : 'Taxirit opgeslagen in Firebase.'
+      );
     });
 
     (async function init() {
@@ -460,6 +563,7 @@
         : ['Huis -> Dialyse', 'Dialyse -> Huis', 'Huis -> Ziekenhuis'];
       ritten = Array.isArray(savedRitten) ? savedRitten : [];
 
+      window.__taxiToggleEind();
       renderVervoerderControls();
       renderRoutes();
       window.__taxiUpdateStatus();
