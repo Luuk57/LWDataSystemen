@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
   <title>L. Wagt Data</title>
   <style>
     :root[data-theme="dark"] {
@@ -719,6 +722,12 @@
       const DB_BASE = 'https://lwsysteen-default-rtdb.europe-west1.firebasedatabase.app';
       const THEME_KEY = 'lw_theme_mode';
       const DEVICE_KEY = 'lw_device_mode';
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        });
+      }
 
       function applyTheme(mode) {
         const next = mode === 'light' ? 'light' : 'dark';
