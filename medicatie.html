@@ -246,7 +246,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
-        <div style="font-size:12px; color:var(--muted);">Aangevinkte medicijnen blijven bewaard; om 00:00 volgt automatisch een PDF-bon in Drive</div>
+        <div style="font-size:12px; color:var(--muted);" id="medDriveStatusText">Aangevinkte medicijnen blijven bewaard; om 00:00 volgt automatisch een PDF-bon in Drive</div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
@@ -355,12 +355,13 @@
       Elke dag om <strong>00:00</strong> wordt het dagformulier automatisch als PDF-bon opgeslagen in je Google Drive-map <strong>Bonnen Medicatie</strong> en wordt het nieuwe dagformulier klaargezet.
     </div>
     <div class="form-group">
-      <label>Google Apps Script WebApp URL (voor automatische Drive-upload naar Bonnen Medicatie)</label>
+      <label>Google Apps Script WebApp URL (/exec)</label>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <input type="url" id="medDriveWebhookInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;">
         <button type="button" class="med-new-btn" onclick="window.__medSaveDriveWebhook()">💾 URL Opslaan</button>
       </div>
     </div>
+    <div id="medExportDiagBox" style="font-size:12px; color:var(--muted); margin-bottom:10px; word-break:break-all;"></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
       <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
@@ -438,6 +439,13 @@
         month: 'long',
         year: 'numeric'
       });
+    }
+
+    function updateDiagBox(msg) {
+      const el = document.getElementById('medExportDiagBox');
+      if (el) el.textContent = msg;
+      const st = document.getElementById('medDriveStatusText');
+      if (st && msg) st.textContent = msg;
     }
 
     function normMed(raw, idx) {
@@ -557,6 +565,13 @@
       if (view === 'lijst') window.__medRenderLijst();
       if (view === 'dag') renderDagFormulier();
       if (view === 'logboek') renderLogboek();
+      if (view === 'export') {
+        updateDiagBox(
+          driveConfig.webhookUrl
+            ? `Gekoppelde WebApp: ${driveConfig.webhookUrl}`
+            : 'Let op: nog geen Google Apps Script WebApp-URL (/exec) opgeslagen.'
+        );
+      }
     };
 
     window.__medRenderLijst = function() {
@@ -933,6 +948,7 @@
       const val = document.getElementById('medDriveWebhookInp').value.trim();
       driveConfig.webhookUrl = val;
       await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig);
+      updateDiagBox(val ? `WebApp-URL opgeslagen: ${val}` : 'WebApp-URL gewist.');
       window.LWApp.showToast('Drive WebApp-URL opgeslagen.');
     };
 
@@ -969,12 +985,15 @@
       };
 
       let uploadedToDrive = false;
+      let uploadError = '';
 
       if (typeof window.uploadPdfToDrive === 'function') {
         try {
           await window.uploadPdfToDrive(pdfBase64, fileName, DRIVE_FOLDER_ID);
           uploadedToDrive = true;
-        } catch (e) {}
+        } catch (e) {
+          uploadError = String(e && e.message ? e.message : e);
+        }
       }
 
       const webhookUrl = (driveConfig.webhookUrl || window.LW_DRIVE_WEBAPP_URL || '').trim();
@@ -983,11 +1002,13 @@
           await fetch(webhookUrl, {
             method: 'POST',
             mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
           uploadedToDrive = true;
-        } catch (e) {}
+        } catch (e) {
+          uploadError = String(e && e.message ? e.message : e);
+        }
       }
 
       if (!uploadedToDrive || isManual) {
@@ -1006,12 +1027,13 @@
       driveConfig.lastExportedDate = dStr;
       await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
 
+      const statusMsg = uploadedToDrive
+        ? `Verzonden naar Drive 'Bonnen Medicatie' (${fileName})${uploadError ? ' — let op: ' + uploadError : ''}`
+        : `Geen WebApp-URL ingesteld: ${fileName} lokaal gedownload.`;
+      updateDiagBox(statusMsg);
+
       if (isManual) {
-        window.LWApp.showToast(
-          uploadedToDrive
-            ? `PDF-bon (${fileName}) naar Drive 'Bonnen Medicatie' gestuurd!`
-            : `PDF-bon (${fileName}) aangemaakt (stel onder Excel/PDF evt. je Apps Script URL in voor stille Drive-upload).`
-        );
+        window.LWApp.showToast(statusMsg, uploadedToDrive ? undefined : 'error');
       }
     };
 
