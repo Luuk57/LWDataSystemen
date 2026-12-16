@@ -4,7 +4,7 @@
     color: #fff;
     border-radius: 12px;
     padding: 12px 14px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -32,6 +32,53 @@
     font-weight: 800;
     cursor: pointer;
   }
+  .med-top-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    margin-bottom: 12px;
+  }
+  .med-top-tab {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .med-top-tab.active {
+    background: rgba(5, 150, 105, 0.16);
+    color: #059669;
+  }
+  :root[data-theme="dark"] .med-top-tab.active {
+    color: #34d399;
+  }
+  .med-slot-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .med-slot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--accent-2);
+  }
   .med-filter-bar {
     display: grid;
     grid-template-columns: 1fr auto auto;
@@ -41,6 +88,9 @@
   @media (max-width: 640px) {
     .med-filter-bar {
       grid-template-columns: 1fr;
+    }
+    .med-top-tabs {
+      grid-template-columns: repeat(2, 1fr);
     }
   }
   .med-new-btn {
@@ -77,12 +127,12 @@
     font-size: 15px;
     font-weight: 800;
     color: var(--text);
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   .med-item-meta {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--muted);
-    line-height: 1.4;
+    line-height: 1.35;
   }
   .med-item-note {
     font-size: 12px;
@@ -106,6 +156,7 @@
     font-weight: 800;
     cursor: pointer;
     border: 1px solid transparent;
+    white-space: nowrap;
   }
   .med-pill-active {
     background: rgba(16, 185, 129, 0.16);
@@ -116,9 +167,9 @@
     color: #34d399;
   }
   .med-pill-inactive {
-    background: rgba(239, 68, 68, 0.14);
-    color: var(--red);
-    border-color: var(--red);
+    background: var(--panel-2);
+    color: var(--muted);
+    border-color: var(--border);
   }
   .med-edit-btn {
     background: var(--panel-2);
@@ -131,48 +182,23 @@
     cursor: pointer;
   }
   .med-check-row {
-    background: var(--panel);
+    background: var(--input-bg);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 11px 13px;
-    margin-bottom: 9px;
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 7px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     cursor: pointer;
   }
+  .med-check-row:last-child {
+    margin-bottom: 0;
+  }
   .med-check-row.taken {
     border-color: #10b981;
     background: rgba(16, 185, 129, 0.10);
-  }
-  .med-bottom-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 6px;
-    margin-top: 14px;
-  }
-  .med-bottom-tab {
-    background: transparent;
-    color: var(--muted);
-    border: none;
-    border-radius: 8px;
-    padding: 8px 4px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    text-align: center;
-  }
-  .med-bottom-tab.active {
-    background: rgba(5, 150, 105, 0.16);
-    color: #059669;
-  }
-  :root[data-theme="dark"] .med-bottom-tab.active {
-    color: #34d399;
   }
 </style>
 
@@ -184,8 +210,34 @@
   <button type="button" class="med-excel-btn" onclick="window.__medExportCsv()">📊 Excel / PDF</button>
 </div>
 
-<!-- SCHERM 1: MEDICATIJNENLIJST (STANDAARD ZOALS SCREENSHOT) -->
-<div id="medViewLijst">
+<!-- MENU BOVENAAN -->
+<div class="med-top-tabs">
+  <button type="button" id="medNavDag" class="med-top-tab active" onclick="window.__medSwitchView('dag')">✅ Dagformulier</button>
+  <button type="button" id="medNavLijst" class="med-top-tab" onclick="window.__medSwitchView('lijst')">💊 Medicijnenlijst</button>
+  <button type="button" id="medNavLogboek" class="med-top-tab" onclick="window.__medSwitchView('logboek')">📋 Logboek</button>
+  <button type="button" id="medNavExport" class="med-top-tab" onclick="window.__medSwitchView('export')">📊 Excel / PDF</button>
+</div>
+
+<!-- SCHERM 1: DAGFORMULIER IN ONTBIJT, LUNCH, DINER, VASTE TIJD -->
+<div id="medViewDag">
+  <div class="settings-box" style="padding:10px 12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
+        <div style="font-size:12px; color:var(--muted);">Vink elk medicijn pas aan nadat het daadwerkelijk is ingenomen</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
+        <button type="button" class="med-new-btn" onclick="window.__medBewaarLogboek()">📥 Naar Logboek</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="medDagContainer"></div>
+</div>
+
+<!-- SCHERM 2: MEDICATIJNENLIJST -->
+<div id="medViewLijst" style="display:none;">
   <div class="med-filter-bar">
     <input type="search" id="medSearchInput" placeholder="Zoek op medicijn, blok of opmerking..." oninput="window.__medRenderLijst()">
     <select id="medStatusFilter" onchange="window.__medRenderLijst()">
@@ -220,7 +272,7 @@
         </div>
         <div>
           <label>Blok(ken) &amp; tijdstip</label>
-          <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt (08:00) · Avondeten (18:00)">
+          <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt (08:00) · Lunch (12:30) · Avondeten (18:00) · Specifiek tijdstip (19:00)">
         </div>
       </div>
       <div class="form-row">
@@ -246,23 +298,6 @@
   <div id="medLijstContainer"></div>
 </div>
 
-<!-- SCHERM 2: DAGFORMULIER (NOOIT VOORAF AANGEVINKT) -->
-<div id="medViewDag" style="display:none;">
-  <div class="settings-box" style="padding:10px 12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <div>
-        <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
-        <div style="font-size:12px; color:var(--muted);">Vink elk medicijn pas aan nadat het daadwerkelijk is ingenomen</div>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
-        <button type="button" class="med-new-btn" onclick="window.__medBewaarLogboek()">📥 Naar Logboek</button>
-      </div>
-    </div>
-  </div>
-  <div id="medDagContainer"></div>
-</div>
-
 <!-- SCHERM 3: LOGBOEK -->
 <div id="medViewLogboek" style="display:none;">
   <div id="medLogboekContainer"></div>
@@ -278,14 +313,6 @@
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.openPeriodPdfModal('medicatie')">📄 Maak Periode PDF</button>
     </div>
   </div>
-</div>
-
-<!-- ONDERBALK ZOALS IN SCREENSHOT -->
-<div class="med-bottom-tabs">
-  <button type="button" id="medNavDag" class="med-bottom-tab" onclick="window.__medSwitchView('dag')">✅ Dagformulier</button>
-  <button type="button" id="medNavLijst" class="med-bottom-tab active" onclick="window.__medSwitchView('lijst')">💊 Medicijnenlijst</button>
-  <button type="button" id="medNavLogboek" class="med-bottom-tab" onclick="window.__medSwitchView('logboek')">📋 Logboek</button>
-  <button type="button" id="medNavExport" class="med-bottom-tab" onclick="window.__medSwitchView('export')">📊 Excel / PDF</button>
 </div>
 
 <script>
@@ -458,6 +485,13 @@
       }
     ];
 
+    const DAG_GROEPEN = [
+      { key: 'ontbijt', label: '🌅 Ontbijt' },
+      { key: 'lunch', label: '☀️ Lunch' },
+      { key: 'diner', label: '🌇 Diner' },
+      { key: 'vaste_tijd', label: '⏰ Vaste tijd' }
+    ];
+
     let meds = [];
     let todayChecks = {};
     let logboek = [];
@@ -493,6 +527,31 @@
         opmerking: String(raw.opmerking || '').trim(),
         actief: raw.actief !== false && String(raw.status || '').toLowerCase() !== 'niet actief'
       };
+    }
+
+    function getSlotsForMed(med) {
+      const text = `${med.blok || ''} ${med.opmerking || ''}`.toLowerCase();
+      const slots = [];
+
+      if (text.includes('ontbijt') || text.includes('ochtend')) slots.push('ontbijt');
+      if (text.includes('lunch') || text.includes('middag')) slots.push('lunch');
+      if (text.includes('avond') || text.includes('diner')) slots.push('diner');
+      if (
+        text.includes('vaste tijd') ||
+        text.includes('specifiek tijdstip') ||
+        text.includes('op bed') ||
+        /\b\d{1,2}:\d{2}\b/.test(med.blok || '') ||
+        /\b\d{1,2}:\d{2}\b/.test(med.opmerking || '')
+      ) {
+        if (!slots.includes('vaste_tijd')) slots.push('vaste_tijd');
+      }
+
+      if (!slots.length) slots.push('vaste_tijd');
+      return slots;
+    }
+
+    function checkKey(medId, slotKey) {
+      return `${medId}__${slotKey}`;
     }
 
     window.__medSwitchView = function(view) {
@@ -633,87 +692,111 @@
       window.LWApp.showToast('Medicijn opgeslagen.');
     });
 
-    /* DAGFORMULIER: NOOIT VOORAF AANGEVINKT */
-    function getActiveDailyMeds() {
-      return meds.filter(m => m.actief === true);
+    /* DAGFORMULIER IN ONTBIJT, LUNCH, DINER, VASTE TIJD */
+    function buildSlotRows() {
+      const activeMeds = meds.filter(m => m.actief === true);
+      const rows = [];
+      activeMeds.forEach(m => {
+        const slots = getSlotsForMed(m);
+        slots.forEach(slotKey => {
+          const k = checkKey(m.id, slotKey);
+          const chk = todayChecks[k];
+          const isTaken = !!(chk && chk.ingenomen === true && chk.tijd);
+          rows.push({
+            key: k,
+            medId: m.id,
+            slotKey,
+            naam: m.naam,
+            sterkte: m.sterkte,
+            inname: m.inname,
+            blok: m.blok,
+            opmerking: m.opmerking,
+            ingenomen: isTaken,
+            tijd: isTaken ? chk.tijd : ''
+          });
+        });
+      });
+      return rows;
     }
 
     async function persistTodayChecks() {
-      const activeList = getActiveDailyMeds();
-      const payloadItems = activeList.map(m => {
-        const chk = todayChecks[m.id];
-        const isTaken = !!(chk && chk.ingenomen === true && chk.tijd);
-        return {
-          id: m.id,
-          naam: m.naam,
-          sterkte: m.sterkte,
-          inname: m.inname,
-          blok: m.blok,
-          ingenomen: isTaken,
-          tijd: isTaken ? chk.tijd : ''
-        };
-      });
+      const allRows = buildSlotRows();
       await window.LWDB.set(dagPath(todayStr), {
         datum: todayStr,
-        items: payloadItems
+        items: allRows
       });
     }
 
     function renderDagFormulier() {
       const box = document.getElementById('medDagContainer');
       if (!box) return;
-      const activeList = getActiveDailyMeds();
-      const takenCount = activeList.filter(m => !!(todayChecks[m.id] && todayChecks[m.id].ingenomen === true && todayChecks[m.id].tijd)).length;
+      const allRows = buildSlotRows();
+      const takenCount = allRows.filter(r => r.ingenomen === true).length;
 
-      document.getElementById('medDagTeller').textContent = `${takenCount} / ${activeList.length} ingenomen vandaag`;
+      document.getElementById('medDagTeller').textContent = `${takenCount} / ${allRows.length} ingenomen vandaag`;
 
-      if (!activeList.length) {
-        box.innerHTML = '<div class="overview-card">Geen actieve medicijnen op de daglijst.</div>';
+      if (!allRows.length) {
+        box.innerHTML = '<div class="overview-card">Geen actieve medicijnen op het dagformulier.</div>';
         return;
       }
 
-      box.innerHTML = activeList.map(m => {
-        const chk = todayChecks[m.id];
-        const isTaken = !!(chk && chk.ingenomen === true && chk.tijd);
-        const sub = [
-          m.sterkte ? window.LWApp.esc(m.sterkte) : '',
-          m.inname ? window.LWApp.esc(m.inname) : '',
-          m.blok ? window.LWApp.esc(m.blok) : '',
-          isTaken ? `✅ Ingenomen om ${window.LWApp.esc(chk.tijd)}` : 'Nog niet ingenomen'
-        ].filter(Boolean).join(' · ');
+      box.innerHTML = DAG_GROEPEN.map(grp => {
+        const grpRows = allRows.filter(r => r.slotKey === grp.key);
+        const grpDone = grpRows.filter(r => r.ingenomen).length;
+
+        const bodyHtml = grpRows.length
+          ? grpRows.map(r => {
+              const sub = [
+                r.sterkte ? window.LWApp.esc(r.sterkte) : '',
+                r.inname ? window.LWApp.esc(r.inname) : '',
+                r.blok ? window.LWApp.esc(r.blok) : '',
+                r.ingenomen ? `✅ Ingenomen om ${window.LWApp.esc(r.tijd)}` : 'Nog niet ingenomen'
+              ].filter(Boolean).join(' · ');
+
+              return `
+                <div class="med-check-row ${r.ingenomen ? 'taken' : ''}" onclick="window.__medToggleSlotItem('${window.LWApp.esc(r.key)}')">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <input type="checkbox" style="width:20px; height:20px; cursor:pointer;" ${r.ingenomen ? 'checked' : ''} onclick="event.stopPropagation(); window.__medToggleSlotItem('${window.LWApp.esc(r.key)}')">
+                    <div style="min-width:0;">
+                      <div class="med-item-name" style="margin-bottom:2px;">${window.LWApp.esc(r.naam)}</div>
+                      <div class="med-item-meta">${sub}</div>
+                    </div>
+                  </div>
+                  <span class="med-status-pill ${r.ingenomen ? 'med-pill-active' : 'med-pill-inactive'}">
+                    ${r.ingenomen ? 'Ingeslikt' : 'Open'}
+                  </span>
+                </div>
+              `;
+            }).join('')
+          : `<div class="med-item-meta" style="font-style:italic;">Geen medicijnen ingedeeld in ${grp.label}.</div>`;
 
         return `
-          <div class="med-check-row ${isTaken ? 'taken' : ''}" onclick="window.__medToggleDagItem('${window.LWApp.esc(m.id)}')">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <input type="checkbox" style="width:20px; height:20px; cursor:pointer;" ${isTaken ? 'checked' : ''} onclick="event.stopPropagation(); window.__medToggleDagItem('${window.LWApp.esc(m.id)}')">
-              <div style="min-width:0;">
-                <div class="med-item-name" style="margin-bottom:2px;">${window.LWApp.esc(m.naam)}</div>
-                <div class="med-item-meta">${sub}</div>
-              </div>
+          <div class="med-slot-card">
+            <div class="med-slot-header">
+              <span>${grp.label}</span>
+              <span>${grpDone} / ${grpRows.length}</span>
             </div>
-            <span class="med-status-pill ${isTaken ? 'med-pill-active' : 'med-pill-inactive'}">
-              ${isTaken ? 'Ingeslikt' : 'Open'}
-            </span>
+            ${bodyHtml}
           </div>
         `;
       }).join('');
     }
 
-    window.__medToggleDagItem = async function(id) {
+    window.__medToggleSlotItem = async function(key) {
       if (!isReady) return;
-      const cur = todayChecks[id];
+      const cur = todayChecks[key];
       const nextTaken = !(cur && cur.ingenomen === true && cur.tijd);
-      todayChecks[id] = {
+      todayChecks[key] = {
         ingenomen: nextTaken,
         tijd: nextTaken ? window.LWApp.nowTimeStr() : ''
       };
       await persistTodayChecks();
       renderDagFormulier();
-      const med = meds.find(m => m.id === id);
+      const row = buildSlotRows().find(r => r.key === key);
       window.LWApp.showToast(
         nextTaken
-          ? `${med ? med.naam : 'Medicijn'} afgevinkt (${todayChecks[id].tijd})`
-          : `${med ? med.naam : 'Medicijn'} vinkje verwijderd`
+          ? `${row ? row.naam : 'Medicijn'} afgevinkt (${todayChecks[key].tijd})`
+          : `${row ? row.naam : 'Medicijn'} vinkje verwijderd`
       );
     };
 
@@ -727,19 +810,7 @@
 
     window.__medBewaarLogboek = async function() {
       if (!isReady) return;
-      const activeList = getActiveDailyMeds();
-      const takenItems = activeList
-        .filter(m => !!(todayChecks[m.id] && todayChecks[m.id].ingenomen === true && todayChecks[m.id].tijd))
-        .map(m => ({
-          id: m.id,
-          naam: m.naam,
-          sterkte: m.sterkte,
-          inname: m.inname,
-          blok: m.blok,
-          ingenomen: true,
-          tijd: todayChecks[m.id].tijd
-        }));
-
+      const takenItems = buildSlotRows().filter(r => r.ingenomen === true && r.tijd);
       if (!takenItems.length) {
         window.LWApp.showToast('Er zijn vandaag nog geen medicijnen aangevinkt.', 'error');
         return;
@@ -824,14 +895,18 @@
         await window.LWDB.set(SCHEMA_PATH, meds).catch(() => {});
       }
 
-      // Alleen expliciet aangevinkte items van de datum van vandaag overnemen; nooit vooraf aanvinken
+      // Alleen expliciet aangevinkte items van vandaag overnemen; nooit vooraf aanvinken
       todayChecks = {};
       if (rawDag && (!rawDag.datum || String(rawDag.datum).slice(0, 10) === todayStr) && Array.isArray(rawDag.items)) {
         rawDag.items.forEach(it => {
           if (it && it.ingenomen === true && String(it.tijd || '').trim()) {
             const match = meds.find(m => m.id === it.id || m.naam.toLowerCase() === String(it.naam || '').toLowerCase());
             if (match) {
-              todayChecks[match.id] = { ingenomen: true, tijd: String(it.tijd).trim() };
+              const slot = it.slotKey || getSlotsForMed(match)[0];
+              todayChecks[checkKey(match.id, slot)] = {
+                ingenomen: true,
+                tijd: String(it.tijd).trim()
+              };
             }
           }
         });
@@ -842,7 +917,7 @@
         : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
 
       isReady = true;
-      window.__medSwitchView('lijst');
+      window.__medSwitchView('dag');
     })();
   })();
 </script>
