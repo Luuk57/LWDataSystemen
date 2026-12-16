@@ -878,7 +878,9 @@
 
     function escapePdfText(str) {
       return String(str || '')
-        .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')
+        .replace(/·/g, '-')
+        .replace(/–|—/g, '-')
+        .replace(/[^\x20-\x7E]/g, ' ')
         .replace(/\\/g, '\\\\')
         .replace(/\(/g, '\\(')
         .replace(/\)/g, '\\)');
@@ -928,7 +930,7 @@
         y -= 6;
       });
 
-      ops.push('0.45 0.48 0.52 rg BT /F1 8.5 Tf 36 42 Td (' + escapePdfText('Automatisch gegenereerd door L. Wagt Medicatie Beheer · Archiefmap: Bonnen Medicatie · Openstaand: ' + open.length) + ') Tj ET');
+      ops.push('0.45 0.48 0.52 rg BT /F1 8.5 Tf 36 42 Td (' + escapePdfText('Automatisch gegenereerd door L. Wagt Medicatie Beheer - Archiefmap: Bonnen Medicatie - Openstaand: ' + open.length) + ') Tj ET');
 
       const stream = ops.join('\n');
       const objects = [
@@ -954,49 +956,36 @@
       }
       pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
 
-      return btoa(unescape(encodeURIComponent(pdf)));
+      return btoa(pdf);
     }
 
-    async function sendPayloadToAppsScript(url, payloadObj) {
+    function sendPayloadToAppsScript(url, payloadObj) {
       const jsonStr = JSON.stringify(payloadObj);
 
-      // 1. Directe fetch met text/plain (omzeilt CORS preflight bij Apps Script)
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: jsonStr
-        });
-      } catch (e) {}
+      let iframe = document.getElementById('medDriveUploadFrame');
+      if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'medDriveUploadFrame';
+        iframe.name = 'medDriveUploadFrame';
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+      }
 
-      // 2. Fallback via hidden form-POST (werkt ook als fetch wordt tegengehouden)
-      try {
-        let iframe = document.getElementById('medDriveUploadFrame');
-        if (!iframe) {
-          iframe = document.createElement('iframe');
-          iframe.id = 'medDriveUploadFrame';
-          iframe.name = 'medDriveUploadFrame';
-          iframe.style.display = 'none';
-          document.body.appendChild(iframe);
-        }
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = url;
+      form.target = 'medDriveUploadFrame';
+      form.style.display = 'none';
 
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-        form.target = 'medDriveUploadFrame';
-        form.style.display = 'none';
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'payload';
+      input.value = jsonStr;
+      form.appendChild(input);
 
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'payload';
-        input.value = jsonStr;
-        form.appendChild(input);
-
-        document.body.appendChild(form);
-        form.submit();
-        setTimeout(() => form.remove(), 4000);
-      } catch (e) {}
+      document.body.appendChild(form);
+      form.submit();
+      setTimeout(() => form.remove(), 5000);
     }
 
     window.__medSaveDriveWebhook = async function() {
@@ -1015,7 +1004,7 @@
       }
       const testPdf = '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >> endobj\n4 0 obj << /Length 49 >> stream\nBT /Helvetica 14 Tf 50 750 Td (App Test Bon Drive) Tj ET\nendstream endobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000198 00000 n \ntrailer << /Size 5 /Root 1 0 R >>\nstartxref\n297\n%%EOF';
       const b64 = btoa(testPdf);
-      await sendPayloadToAppsScript(webhookUrl, {
+      sendPayloadToAppsScript(webhookUrl, {
         action: 'uploadMedicatiePdf',
         folderId: DRIVE_FOLDER_ID,
         fileName: 'App_Test_Bon_Drive.pdf',
@@ -1047,28 +1036,19 @@
 
       const fileName = `L_Wagt_Medicatie_Bon_${dStr}.pdf`;
       const pdfBase64 = buildProfessionalPdfBase64(dStr, rows);
-      const payload = {
-        action: 'uploadMedicatiePdf',
-        folderId: DRIVE_FOLDER_ID,
-        folderName: 'Bonnen Medicatie',
-        fileName,
-        mimeType: 'application/pdf',
-        datum: dStr,
-        base64: pdfBase64
-      };
-
-      let uploadedToDrive = false;
       const webhookUrl = getActiveWebhookUrl();
-
-      if (typeof window.uploadPdfToDrive === 'function') {
-        try {
-          await window.uploadPdfToDrive(pdfBase64, fileName, DRIVE_FOLDER_ID);
-          uploadedToDrive = true;
-        } catch (e) {}
-      }
+      let uploadedToDrive = false;
 
       if (webhookUrl) {
-        await sendPayloadToAppsScript(webhookUrl, payload);
+        sendPayloadToAppsScript(webhookUrl, {
+          action: 'uploadMedicatiePdf',
+          folderId: DRIVE_FOLDER_ID,
+          folderName: 'Bonnen Medicatie',
+          fileName,
+          mimeType: 'application/pdf',
+          datum: dStr,
+          base64: pdfBase64
+        });
         uploadedToDrive = true;
       }
 
