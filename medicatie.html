@@ -364,6 +364,7 @@
     <div id="medExportDiagBox" style="font-size:12px; color:var(--muted); margin-bottom:10px; word-break:break-all;"></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
       <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
+      <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medTestDriveUpload()">🧪 Test Drive Upload</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.openPeriodPdfModal('medicatie')">📄 Maak Periode PDF</button>
     </div>
@@ -446,6 +447,17 @@
       if (el) el.textContent = msg;
       const st = document.getElementById('medDriveStatusText');
       if (st && msg) st.textContent = msg;
+    }
+
+    function getActiveWebhookUrl() {
+      const inp = document.getElementById('medDriveWebhookInp');
+      const inpVal = inp ? inp.value.trim() : '';
+      const chosen = (inpVal || driveConfig.webhookUrl || window.LW_DRIVE_WEBAPP_URL || '').trim();
+      if (chosen && chosen !== driveConfig.webhookUrl) {
+        driveConfig.webhookUrl = chosen;
+        window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
+      }
+      return chosen;
     }
 
     function normMed(raw, idx) {
@@ -566,9 +578,10 @@
       if (view === 'dag') renderDagFormulier();
       if (view === 'logboek') renderLogboek();
       if (view === 'export') {
+        const url = getActiveWebhookUrl();
         updateDiagBox(
-          driveConfig.webhookUrl
-            ? `Gekoppelde WebApp: ${driveConfig.webhookUrl}`
+          url
+            ? `Gekoppelde WebApp: ${url}`
             : 'Let op: nog geen Google Apps Script WebApp-URL (/exec) opgeslagen.'
         );
       }
@@ -944,31 +957,46 @@
       return btoa(unescape(encodeURIComponent(pdf)));
     }
 
-    function postViaHiddenForm(url, jsonString) {
-      let iframe = document.getElementById('medDriveUploadFrame');
-      if (!iframe) {
-        iframe = document.createElement('iframe');
-        iframe.id = 'medDriveUploadFrame';
-        iframe.name = 'medDriveUploadFrame';
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
-      }
+    async function sendPayloadToAppsScript(url, payloadObj) {
+      const jsonStr = JSON.stringify(payloadObj);
 
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = url;
-      form.target = 'medDriveUploadFrame';
-      form.style.display = 'none';
+      // 1. Directe fetch met text/plain (omzeilt CORS preflight bij Apps Script)
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: jsonStr
+        });
+      } catch (e) {}
 
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = 'payload';
-      input.value = jsonString;
-      form.appendChild(input);
+      // 2. Fallback via hidden form-POST (werkt ook als fetch wordt tegengehouden)
+      try {
+        let iframe = document.getElementById('medDriveUploadFrame');
+        if (!iframe) {
+          iframe = document.createElement('iframe');
+          iframe.id = 'medDriveUploadFrame';
+          iframe.name = 'medDriveUploadFrame';
+          iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+        }
 
-      document.body.appendChild(form);
-      form.submit();
-      setTimeout(() => form.remove(), 4000);
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        form.target = 'medDriveUploadFrame';
+        form.style.display = 'none';
+
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'payload';
+        input.value = jsonStr;
+        form.appendChild(input);
+
+        document.body.appendChild(form);
+        form.submit();
+        setTimeout(() => form.remove(), 4000);
+      } catch (e) {}
     }
 
     window.__medSaveDriveWebhook = async function() {
@@ -977,6 +1005,25 @@
       await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig);
       updateDiagBox(val ? `WebApp-URL opgeslagen: ${val}` : 'WebApp-URL gewist.');
       window.LWApp.showToast('Drive WebApp-URL opgeslagen.');
+    };
+
+    window.__medTestDriveUpload = async function() {
+      const webhookUrl = getActiveWebhookUrl();
+      if (!webhookUrl) {
+        window.LWApp.showToast('Vul eerst je Google Apps Script /exec URL in!', 'error');
+        return;
+      }
+      const testPdf = '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >> endobj\n4 0 obj << /Length 49 >> stream\nBT /Helvetica 14 Tf 50 750 Td (App Test Bon Drive) Tj ET\nendstream endobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000198 00000 n \ntrailer << /Size 5 /Root 1 0 R >>\nstartxref\n297\n%%EOF';
+      const b64 = btoa(testPdf);
+      await sendPayloadToAppsScript(webhookUrl, {
+        action: 'uploadMedicatiePdf',
+        folderId: DRIVE_FOLDER_ID,
+        fileName: 'App_Test_Bon_Drive.pdf',
+        datum: todayStr,
+        base64: b64
+      });
+      updateDiagBox(`Testbestand App_Test_Bon_Drive.pdf verstuurd naar: ${webhookUrl}`);
+      window.LWApp.showToast('Testbestand verstuurd naar Drive! Check je map.');
     };
 
     window.__medExportDayPdfToDrive = async function(targetDateStr, isManual = false) {
@@ -1007,12 +1054,11 @@
         fileName,
         mimeType: 'application/pdf',
         datum: dStr,
-        base64: pdfBase64,
-        items: rows
+        base64: pdfBase64
       };
 
       let uploadedToDrive = false;
-      const webhookUrl = (driveConfig.webhookUrl || window.LW_DRIVE_WEBAPP_URL || '').trim();
+      const webhookUrl = getActiveWebhookUrl();
 
       if (typeof window.uploadPdfToDrive === 'function') {
         try {
@@ -1021,11 +1067,9 @@
         } catch (e) {}
       }
 
-      if (!uploadedToDrive && webhookUrl) {
-        try {
-          postViaHiddenForm(webhookUrl, JSON.stringify(payload));
-          uploadedToDrive = true;
-        } catch (e) {}
+      if (webhookUrl) {
+        await sendPayloadToAppsScript(webhookUrl, payload);
+        uploadedToDrive = true;
       }
 
       if (!uploadedToDrive || isManual) {
@@ -1045,7 +1089,7 @@
       await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
 
       const statusMsg = uploadedToDrive
-        ? `PDF-bon (${fileName}) verzonden naar Drive 'Bonnen Medicatie'. Controleer de map over enkele seconden.`
+        ? `PDF-bon (${fileName}) verzonden naar Drive 'Bonnen Medicatie'.`
         : `Geen WebApp-URL ingesteld: ${fileName} lokaal gedownload.`;
       updateDiagBox(statusMsg);
 
