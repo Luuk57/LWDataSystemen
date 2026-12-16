@@ -264,7 +264,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
-        <div style="font-size:12px; color:var(--muted);" id="medDriveStatusText">Per kwartier (15 min) maximaal 1 agendavermelding · Om 00:00 PDF-bon naar Drive</div>
+        <div style="font-size:12px; color:var(--muted);" id="medDriveStatusText">Ingenomen medicijnen in Ontbijt, Lunch, Diner en Vaste tijd krijgen direct hun tijdstip · Om 00:00 PDF-bon naar Drive</div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
@@ -498,7 +498,15 @@
       });
     }
 
-    // Rondt elke HH:MM af op het begin van het betreffende kwartier (00, 15, 30, 45)
+    function getCurrentHHMM() {
+      if (window.LWApp && typeof window.LWApp.nowTimeStr === 'function') {
+        const t = String(window.LWApp.nowTimeStr() || '').trim();
+        if (/^\d{1,2}:\d{2}$/.test(t)) return t.padStart(5, '0');
+      }
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
     function floorToQuarter(timeStr) {
       const m = String(timeStr || '').match(/\b(\d{1,2}):(\d{2})\b/);
       if (!m) return '08:00';
@@ -840,7 +848,6 @@
       return rows;
     }
 
-    // Groepeert actieve medicijnen per kwartier (1 kwartier = 1 agendavermelding van 15 minuten)
     function buildQuarterAgendaEntries(rows = buildSlotRows(todayChecks)) {
       const times = (driveConfig && driveConfig.tijden) || {};
       const byQuarter = new Map();
@@ -1007,8 +1014,7 @@
                 (r.slotKey === 'vaste_tijd' && r.fixedTime) ? `⏰ Vaste tijd: <strong>${window.LWApp.esc(r.fixedTime)}</strong>` : '',
                 r.sterkte ? window.LWApp.esc(r.sterkte) : '',
                 r.inname ? window.LWApp.esc(r.inname) : '',
-                r.blok ? window.LWApp.esc(r.blok) : '',
-                r.ingenomen ? `✅ Ingenomen om ${window.LWApp.esc(r.tijd)}` : 'Nog niet ingenomen'
+                r.ingenomen ? `✅ Ingenomen om <strong>${window.LWApp.esc(r.tijd)}</strong>` : 'Nog niet ingenomen'
               ].filter(Boolean).join(' · ');
 
               return `
@@ -1021,7 +1027,7 @@
                     </div>
                   </div>
                   <span class="med-status-pill ${r.ingenomen ? 'med-pill-active' : 'med-pill-inactive'}">
-                    ${r.ingenomen ? 'Ingeslikt' : 'Open'}
+                    ${r.ingenomen ? '🕒 ' + window.LWApp.esc(r.tijd) : 'Open'}
                   </span>
                 </div>
               `;
@@ -1042,14 +1048,16 @@
       renderQuarterAgendaPreview();
     }
 
+    // Zet bij elke ingenomen vermelding (Ontbijt, Lunch, Diner en Vaste tijd) direct de tijd neer
     window.__medToggleSlotItem = async function(key) {
       if (!isReady) return;
       const cur = todayChecks[key];
       const nextTaken = !(cur && cur.ingenomen === true && cur.tijd);
       if (nextTaken) {
+        const takenAt = getCurrentHHMM();
         todayChecks[key] = {
           ingenomen: true,
-          tijd: window.LWApp.nowTimeStr()
+          tijd: takenAt
         };
       } else {
         delete todayChecks[key];
@@ -1059,7 +1067,7 @@
       const row = buildSlotRows(todayChecks).find(r => r.key === key);
       window.LWApp.showToast(
         nextTaken
-          ? `${row ? row.naam : 'Medicijn'} afgevinkt (${todayChecks[key].tijd})`
+          ? `${row ? row.naam : 'Medicijn'} ingenomen om ${todayChecks[key].tijd}`
           : `${row ? row.naam : 'Medicijn'} vinkje verwijderd`
       );
     };
@@ -1078,7 +1086,7 @@
       logboek = logboek.filter(entry => entry.datum !== dateStr);
       logboek.unshift({
         datum: dateStr,
-        opgeslagenOp: `${dateStr} ${window.LWApp.nowTimeStr()}`,
+        opgeslagenOp: `${dateStr} ${getCurrentHHMM()}`,
         items: takenItems
       });
       await window.LWDB.set(ARCHIEF_PATH, logboek);
@@ -1139,8 +1147,9 @@
 
         grpRows.forEach(r => {
           if (y < 68) return;
-          const statusStr = r.ingenomen ? ('[' + r.tijd + ']') : '[OPEN]';
-          const lineLeft = `${statusStr} ${r.naam} ${r.sterkte ? r.sterkte : ''} ${r.inname ? '- ' + r.inname : ''}`;
+          const fixedInfo = (slotKey === 'vaste_tijd' && r.fixedTime) ? (' [Schema ' + r.fixedTime + ']') : '';
+          const statusStr = r.ingenomen ? ('[Ingenomen ' + r.tijd + ']') : '[OPEN]';
+          const lineLeft = `${statusStr}${fixedInfo} ${r.naam} ${r.sterkte ? r.sterkte : ''} ${r.inname ? '- ' + r.inname : ''}`;
           if (r.ingenomen) {
             ops.push('0.02 0.47 0.34 rg BT /F2 9 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
           } else {
