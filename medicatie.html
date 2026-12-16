@@ -60,6 +60,28 @@
   :root[data-theme="dark"] .med-top-tab.active {
     color: #34d399;
   }
+  .med-quick-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .med-block-chip {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+  }
+  .med-block-chip.selected {
+    background: #059669;
+    border-color: #34d399;
+    color: #fff;
+  }
   .med-slot-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -271,16 +293,6 @@
           <input type="text" id="medInpInname" placeholder="Bijv. 1 stuk / 1 tablet">
         </div>
         <div>
-          <label>Blok(ken) &amp; tijdstip</label>
-          <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt (08:00) · Lunch (12:30) · Avondeten (18:00) · Specifiek tijdstip (19:00)">
-        </div>
-      </div>
-      <div class="form-row">
-        <div>
-          <label>Opmerking / schema</label>
-          <input type="text" id="medInpOpmerking" placeholder="Bijv. 1 x daags bij ontbijt">
-        </div>
-        <div>
           <label>Status</label>
           <select id="medInpActief">
             <option value="true" selected>Actief</option>
@@ -288,6 +300,33 @@
           </select>
         </div>
       </div>
+
+      <!-- SNELKEUZE BLOKKEN (MEERDERE AANKLIKBAAR) -->
+      <div class="form-group">
+        <label>Snelkeuze blokken (tik om één of meerdere aan/uit te zetten)</label>
+        <div class="med-quick-blocks" id="medQuickBlockChips">
+          <button type="button" class="med-block-chip" data-chip="ontbijt" onclick="window.__medToggleChip('ontbijt')">🌅 Ontbijt (08:00)</button>
+          <button type="button" class="med-block-chip" data-chip="lunch" onclick="window.__medToggleChip('lunch')">☀️ Lunch (12:30)</button>
+          <button type="button" class="med-block-chip" data-chip="diner" onclick="window.__medToggleChip('diner')">🌇 Diner (18:00)</button>
+          <button type="button" class="med-block-chip" data-chip="vaste_tijd" onclick="window.__medToggleChip('vaste_tijd')">⏰ Vaste tijd</button>
+        </div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <div>
+            <label>Vast tijdstip (indien Vaste tijd)</label>
+            <input type="text" id="medInpVasteTijd" placeholder="Bijv. 16:30 of 19:00 of 22:30" oninput="window.__medSyncBlokFromChips()">
+          </div>
+          <div>
+            <label>Blok(ken) &amp; tijdstip (automatisch / vrij aanpasbaar)</label>
+            <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt (08:00) · Diner (18:00)">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Opmerking / schema</label>
+        <input type="text" id="medInpOpmerking" placeholder="Bijv. 1 x daags bij ontbijt">
+      </div>
+
       <div style="display:flex; gap:8px;">
         <button type="submit" class="submit-btn" style="margin-top:0; background:#059669; border-color:#34d399;">💾 Opslaan</button>
         <button type="button" id="medDeleteBtn" class="del-pill" style="display:none; padding:10px 14px;" onclick="window.__medDeleteCurrent()">🗑️ Verwijder</button>
@@ -371,7 +410,7 @@
         naam: 'Sacubitril/valsartan tablet',
         sterkte: '24/26 mg',
         inname: '1 stuk',
-        blok: 'Ontbijt (08:00) · Avondeten (18:00)',
+        blok: 'Ontbijt (08:00) · Diner (18:00)',
         opmerking: '2 x daags 1 stuk (ochtend en avond)',
         actief: true
       },
@@ -380,8 +419,8 @@
         naam: 'Beclometason/formoterol inhpr 120d next',
         sterkte: '200/6 ug/do',
         inname: '2 dosis',
-        blok: 'Ontbijt (08:00) · Op bed (22:30)',
-        opmerking: '2 x daags 2 dosis (ochtend en avond)',
+        blok: 'Ontbijt (08:00) · Vaste tijd (22:30)',
+        opmerking: '2 x daags 2 dosis (ochtend en op bed)',
         actief: true
       },
       {
@@ -389,7 +428,7 @@
         naam: 'Sevelameer tablet (carbonaat)',
         sterkte: '800 mg',
         inname: '2 stuks',
-        blok: 'Ontbijt (08:00) · Lunch (12:30) · Avondeten (18:00)',
+        blok: 'Ontbijt (08:00) · Lunch (12:30) · Diner (18:00)',
         opmerking: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)',
         actief: true
       },
@@ -407,7 +446,7 @@
         naam: 'Pramipexol tablet (0,088 mg base)',
         sterkte: '0,125 mg',
         inname: '1 stuk',
-        blok: 'Specifiek tijdstip (19:00)',
+        blok: 'Vaste tijd (19:00)',
         opmerking: '1 x daags voor het slapen',
         actief: true
       },
@@ -461,7 +500,7 @@
         naam: 'Diclofenac',
         sterkte: '50 mg',
         inname: '1 stuk',
-        blok: 'Ontbijt (08:00) · Specifiek tijdstip (16:30)',
+        blok: 'Ontbijt (08:00) · Vaste tijd (16:30)',
         opmerking: '',
         actief: true
       },
@@ -470,7 +509,7 @@
         naam: 'Paracetamol',
         sterkte: '500 mg',
         inname: '2 stuk',
-        blok: 'Ontbijt (08:00) · Specifiek tijdstip (16:30)',
+        blok: 'Ontbijt (08:00) · Vaste tijd (16:30)',
         opmerking: '',
         actief: true
       },
@@ -479,7 +518,7 @@
         naam: 'Eliquoise',
         sterkte: '2,5mg',
         inname: '1 stuk',
-        blok: 'Ontbijt (08:00) · Avondeten (18:00)',
+        blok: 'Ontbijt (08:00) · Diner (18:00)',
         opmerking: '',
         actief: true
       }
@@ -497,6 +536,7 @@
     let logboek = [];
     let todayStr = window.LWApp.todayStr();
     let isReady = false;
+    let selectedChips = new Set();
 
     function dagPath(dStr) {
       return `medicatie/daglijst/${dStr}`;
@@ -529,29 +569,100 @@
       };
     }
 
+    /* VASTE TIJD: alleen in groep vaste_tijd als er echt een vaste tijd / tijdstip is opgegeven */
+    function hasExplicitFixedTime(med) {
+      const b = String(med.blok || '').toLowerCase();
+      const o = String(med.opmerking || '').toLowerCase();
+      return (
+        b.includes('vaste tijd') ||
+        b.includes('specifiek tijdstip') ||
+        b.includes('op bed') ||
+        /\b\d{1,2}:\d{2}\b/.test(med.blok || '') ||
+        /\b\d{1,2}:\d{2}\b/.test(med.opmerking || '') ||
+        o.includes('vaste tijd')
+      );
+    }
+
+    function extractFixedTimeStr(med) {
+      const m1 = String(med.blok || '').match(/\b\d{1,2}:\d{2}\b/);
+      if (m1) return m1[0];
+      const m2 = String(med.opmerking || '').match(/\b\d{1,2}:\d{2}\b/);
+      if (m2) return m2[0];
+      return '';
+    }
+
     function getSlotsForMed(med) {
-      const text = `${med.blok || ''} ${med.opmerking || ''}`.toLowerCase();
+      const b = String(med.blok || '').toLowerCase();
+      const o = String(med.opmerking || '').toLowerCase();
       const slots = [];
 
-      if (text.includes('ontbijt') || text.includes('ochtend')) slots.push('ontbijt');
-      if (text.includes('lunch') || text.includes('middag')) slots.push('lunch');
-      if (text.includes('avond') || text.includes('diner')) slots.push('diner');
-      if (
-        text.includes('vaste tijd') ||
-        text.includes('specifiek tijdstip') ||
-        text.includes('op bed') ||
-        /\b\d{1,2}:\d{2}\b/.test(med.blok || '') ||
-        /\b\d{1,2}:\d{2}\b/.test(med.opmerking || '')
-      ) {
-        if (!slots.includes('vaste_tijd')) slots.push('vaste_tijd');
-      }
+      if (b.includes('ontbijt') || b.includes('ochtend')) slots.push('ontbijt');
+      if (b.includes('lunch') || b.includes('middag')) slots.push('lunch');
+      if (b.includes('avond') || b.includes('diner')) slots.push('diner');
+      if (hasExplicitFixedTime(med)) slots.push('vaste_tijd');
 
-      if (!slots.length) slots.push('vaste_tijd');
+      // Als geen van bovenstaande matchen, kijk in opmerking of val terug op ontbijt
+      if (!slots.length) {
+        if (o.includes('lunch') || o.includes('middag')) slots.push('lunch');
+        else if (o.includes('avond') || o.includes('diner')) slots.push('diner');
+        else slots.push('ontbijt');
+      }
       return slots;
     }
 
     function checkKey(medId, slotKey) {
       return `${medId}__${slotKey}`;
+    }
+
+    function refreshChipUi() {
+      document.querySelectorAll('#medQuickBlockChips .med-block-chip').forEach(btn => {
+        const k = btn.getAttribute('data-chip');
+        btn.classList.toggle('selected', selectedChips.has(k));
+      });
+    }
+
+    window.__medToggleChip = function(chipKey) {
+      if (selectedChips.has(chipKey)) selectedChips.delete(chipKey);
+      else selectedChips.add(chipKey);
+      refreshChipUi();
+      window.__medSyncBlokFromChips();
+    };
+
+    window.__medSyncBlokFromChips = function() {
+      const fixedTimeInp = document.getElementById('medInpVasteTijd').value.trim();
+      if (fixedTimeInp && !selectedChips.has('vaste_tijd')) {
+        selectedChips.add('vaste_tijd');
+        refreshChipUi();
+      }
+
+      const parts = [];
+      if (selectedChips.has('ontbijt')) parts.push('Ontbijt (08:00)');
+      if (selectedChips.has('lunch')) parts.push('Lunch (12:30)');
+      if (selectedChips.has('diner')) parts.push('Diner (18:00)');
+      if (selectedChips.has('vaste_tijd')) {
+        parts.push(fixedTimeInp ? `Vaste tijd (${fixedTimeInp})` : 'Vaste tijd');
+      }
+
+      if (parts.length) {
+        document.getElementById('medInpBlok').value = parts.join(' · ');
+      }
+    };
+
+    function parseBlokIntoChips(blokStr, opmStr) {
+      const combined = `${blokStr || ''} ${opmStr || ''}`;
+      const lower = combined.toLowerCase();
+      selectedChips = new Set();
+
+      if (lower.includes('ontbijt') || lower.includes('ochtend')) selectedChips.add('ontbijt');
+      if (lower.includes('lunch') || lower.includes('middag')) selectedChips.add('lunch');
+      if (lower.includes('avond') || lower.includes('diner')) selectedChips.add('diner');
+
+      const timeMatch = String(blokStr || '').match(/\b\d{1,2}:\d{2}\b/) || String(opmStr || '').match(/\b\d{1,2}:\d{2}\b/);
+      const hasFixed = lower.includes('vaste tijd') || lower.includes('specifiek tijdstip') || lower.includes('op bed') || !!timeMatch;
+      if (hasFixed) selectedChips.add('vaste_tijd');
+
+      document.getElementById('medInpVasteTijd').value = timeMatch ? timeMatch[0] : '';
+      refreshChipUi();
     }
 
     window.__medSwitchView = function(view) {
@@ -636,6 +747,7 @@
           document.getElementById('medInpBlok').value = found.blok;
           document.getElementById('medInpOpmerking').value = found.opmerking;
           document.getElementById('medInpActief').value = found.actief ? 'true' : 'false';
+          parseBlokIntoChips(found.blok, found.opmerking);
           return;
         }
       }
@@ -643,6 +755,9 @@
       document.getElementById('medFormTitle').textContent = 'Nieuw Medicijn';
       document.getElementById('medSchemaForm').reset();
       document.getElementById('medInpActief').value = 'true';
+      selectedChips = new Set(['ontbijt']);
+      refreshChipUi();
+      window.__medSyncBlokFromChips();
     };
 
     window.__medCloseForm = function() {
@@ -667,12 +782,18 @@
       e.preventDefault();
       if (!isReady) return;
       const editId = document.getElementById('medEditId').value;
+      let blokVal = document.getElementById('medInpBlok').value.trim();
+      if (!blokVal) {
+        window.__medSyncBlokFromChips();
+        blokVal = document.getElementById('medInpBlok').value.trim() || 'Ontbijt (08:00)';
+      }
+
       const entry = {
         id: editId || ('med_' + Date.now()),
         naam: document.getElementById('medInpNaam').value.trim(),
         sterkte: document.getElementById('medInpSterkte').value.trim(),
         inname: document.getElementById('medInpInname').value.trim(),
-        blok: document.getElementById('medInpBlok').value.trim(),
+        blok: blokVal,
         opmerking: document.getElementById('medInpOpmerking').value.trim(),
         actief: document.getElementById('medInpActief').value === 'true'
       };
@@ -706,6 +827,7 @@
             key: k,
             medId: m.id,
             slotKey,
+            fixedTime: extractFixedTimeStr(m),
             naam: m.naam,
             sterkte: m.sterkte,
             inname: m.inname,
@@ -747,6 +869,7 @@
         const bodyHtml = grpRows.length
           ? grpRows.map(r => {
               const sub = [
+                (r.slotKey === 'vaste_tijd' && r.fixedTime) ? `⏰ Vaste tijd: <strong>${window.LWApp.esc(r.fixedTime)}</strong>` : '',
                 r.sterkte ? window.LWApp.esc(r.sterkte) : '',
                 r.inname ? window.LWApp.esc(r.inname) : '',
                 r.blok ? window.LWApp.esc(r.blok) : '',
@@ -768,7 +891,7 @@
                 </div>
               `;
             }).join('')
-          : `<div class="med-item-meta" style="font-style:italic;">Geen medicijnen ingedeeld in ${grp.label}.</div>`;
+          : `<div class="med-item-meta" style="font-style:italic;">Geen medicijnen met vaste tijd / blok in ${grp.label}.</div>`;
 
         return `
           <div class="med-slot-card">
@@ -902,7 +1025,8 @@
           if (it && it.ingenomen === true && String(it.tijd || '').trim()) {
             const match = meds.find(m => m.id === it.id || m.naam.toLowerCase() === String(it.naam || '').toLowerCase());
             if (match) {
-              const slot = it.slotKey || getSlotsForMed(match)[0];
+              const slots = getSlotsForMed(match);
+              const slot = slots.includes(it.slotKey) ? it.slotKey : slots[0];
               todayChecks[checkKey(match.id, slot)] = {
                 ingenomen: true,
                 tijd: String(it.tijd).trim()
