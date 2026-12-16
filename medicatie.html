@@ -136,36 +136,104 @@
   (function() {
     const SCHEMA_PATH = 'medicatie/schema';
     const ARCHIEF_PATH = 'medicatie/archief';
+    const CANDIDATE_SCHEMA_PATHS = [
+      'medicatie/schema',
+      'medicatie/lijst',
+      'medicatie/items',
+      'medicatie/medicijnen',
+      'medicijnen',
+      'config/medicijnen',
+      'medicatie'
+    ];
 
     let schemaItems = [];
     let dagItems = [];
     let archiefList = [];
     let activeDayStr = window.LWApp.todayStr();
+    let isLoaded = false;
 
     function daglijstPath(dStr) {
       return `medicatie/daglijst/${dStr}`;
     }
 
+    function toArr(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === 'object') {
+        if (Array.isArray(raw.items)) return raw.items;
+        if (Array.isArray(raw.schema)) return raw.schema;
+        if (Array.isArray(raw.lijst)) return raw.lijst;
+        if (Array.isArray(raw.medicijnen)) return raw.medicijnen;
+        return Object.values(raw).filter(v => v && typeof v === 'object' && !Array.isArray(v));
+      }
+      return [];
+    }
+
     function resolveMedName(raw) {
-      if (!raw || typeof raw !== 'object') return 'Onbekend medicijn';
-      const cand = raw.naam || raw.medicijn || raw.titel || raw.product || raw.name || '';
-      const clean = String(cand).trim();
-      return clean || 'Medicijn zonder naam';
+      if (typeof raw === 'string') {
+        const s = raw.trim();
+        return s || '';
+      }
+      if (!raw || typeof raw !== 'object') return '';
+      const cand =
+        raw.naam ||
+        raw.medicijn ||
+        raw.medNaam ||
+        raw.titel ||
+        raw.product ||
+        raw.name ||
+        raw.omschrijving ||
+        '';
+      return String(cand).trim();
     }
 
     function normalizeMedEntry(raw, idx) {
-      const r = (raw && typeof raw === 'object') ? raw : {};
-      // Alleen expliciet true met een geldige tijd telt als ingenomen
-      const hasTakenFlag = r.ingenomen === true && String(r.tijd || '').trim().length > 0;
+      if (typeof raw === 'string') {
+        const naam = raw.trim();
+        if (!naam) return null;
+        return {
+          id: 'med_str_' + idx + '_' + naam.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+          naam,
+          sterkte: '',
+          blok: 'Dagelijks',
+          inname: '',
+          ingenomen: false,
+          tijd: ''
+        };
+      }
+      if (!raw || typeof raw !== 'object') return null;
+      const naam = resolveMedName(raw);
+      if (!naam) return null;
+
+      const hasTakenFlag = raw.ingenomen === true && String(raw.tijd || '').trim().length > 0;
       return {
-        id: String(r.id || ('med_' + idx + '_' + Math.random().toString(36).slice(2, 6))),
-        naam: resolveMedName(r),
-        sterkte: String(r.sterkte || r.dosering || '').trim(),
-        blok: String(r.blok || r.moment || 'Dagelijks').trim(),
-        inname: String(r.inname || r.instructie || '').trim(),
+        id: String(raw.id || ('med_' + idx + '_' + naam.toLowerCase().replace(/[^a-z0-9]+/g, '_'))),
+        naam,
+        sterkte: String(raw.sterkte || raw.dosering || raw.mg || '').trim(),
+        blok: String(raw.blok || raw.moment || raw.dagdeel || 'Dagelijks').trim(),
+        inname: String(raw.inname || raw.instructie || raw.notitie || '').trim(),
         ingenomen: hasTakenFlag,
-        tijd: hasTakenFlag ? String(r.tijd || '').trim() : ''
+        tijd: hasTakenFlag ? String(raw.tijd || '').trim() : ''
       };
+    }
+
+    function mergeUniqueMeds(listA, listB) {
+      const map = new Map();
+      [...(listA || []), ...(listB || [])].forEach((raw, idx) => {
+        const norm = normalizeMedEntry(raw, idx);
+        if (!norm || !norm.naam) return;
+        const key = norm.naam.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, Object.assign({}, norm, { ingenomen: false, tijd: '' }));
+        } else {
+          const prev = map.get(key);
+          map.set(key, Object.assign({}, prev, {
+            sterkte: prev.sterkte || norm.sterkte,
+            blok: (prev.blok && prev.blok !== 'Dagelijks') ? prev.blok : norm.blok,
+            inname: prev.inname || norm.inname
+          }));
+        }
+      });
+      return Array.from(map.values());
     }
 
     function buildDagFromSchema(schemaArr, existingDagArr) {
@@ -173,6 +241,7 @@
       const existingByName = {};
       (existingDagArr || []).forEach(it => {
         const norm = normalizeMedEntry(it, 0);
+        if (!norm) return;
         if (norm.id) existingById[norm.id] = norm;
         existingByName[norm.naam.toLowerCase()] = norm;
       });
@@ -213,7 +282,7 @@
       bar.style.background = (doneCount > 0 && pct === 100) ? 'var(--green)' : 'var(--accent)';
 
       if (!total) {
-        box.innerHTML = `<div class="overview-card">Nog geen medicijnen in je schema. Ga naar <strong>📋 Medicijnen</strong> om medicijnen toe te voegen.</div>`;
+        box.innerHTML = `<div class="overview-card">Nog geen medicijnen gevonden in je schema. Tik op <strong>📋 Medicijnen</strong> om medicijnen toe te voegen.</div>`;
         return;
       }
 
@@ -244,6 +313,7 @@
     }
 
     window.__medToggleCheck = async function(idx) {
+      if (!isLoaded) return;
       const item = dagItems[idx];
       if (!item) return;
       const nextTaken = !item.ingenomen;
@@ -259,7 +329,7 @@
     };
 
     window.__medResetDayChecks = async function() {
-      if (!confirm('Alle vinkjes van vandaag uitzetten?')) return;
+      if (!isLoaded || !confirm('Alle vinkjes van vandaag uitzetten?')) return;
       dagItems = dagItems.map(it => Object.assign({}, it, { ingenomen: false, tijd: '' }));
       await window.LWDB.set(daglijstPath(activeDayStr), { datum: activeDayStr, items: dagItems });
       renderDagList();
@@ -267,6 +337,7 @@
     };
 
     window.__medArchiveDay = async function() {
+      if (!isLoaded) return;
       const taken = dagItems.filter(it => it.ingenomen === true && it.tijd);
       if (!taken.length) {
         window.LWApp.showToast('Vink eerst één of meer ingenomen medicijnen aan.', 'error');
@@ -306,6 +377,7 @@
     }
 
     window.__medDeleteSchema = async function(idx) {
+      if (!isLoaded) return;
       const item = schemaItems[idx];
       if (!item || !confirm(`"${resolveMedName(item)}" uit je medicijnschema verwijderen?`)) return;
       schemaItems.splice(idx, 1);
@@ -345,6 +417,7 @@
 
     document.getElementById('medAddForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+      if (!isLoaded) return;
       const naam = document.getElementById('medNaam').value.trim();
       if (!naam) return;
 
@@ -358,7 +431,7 @@
         tijd: ''
       };
 
-      schemaItems.push(newMed);
+      schemaItems = mergeUniqueMeds(schemaItems, [newMed]);
       dagItems = buildDagFromSchema(schemaItems, dagItems);
 
       await Promise.all([
@@ -376,24 +449,44 @@
       activeDayStr = window.LWApp.todayStr();
       document.getElementById('medDatumLabel').textContent = '📅 ' + activeDayStr;
 
-      const [rawSchema, rawDag, rawArch] = await Promise.all([
-        window.LWDB.getOnce(SCHEMA_PATH),
-        window.LWDB.getOnce(daglijstPath(activeDayStr)),
-        window.LWDB.getOnce(ARCHIEF_PATH)
+      const candidateResponses = await Promise.all(
+        CANDIDATE_SCHEMA_PATHS.map(p => window.LWDB.getOnce(p).catch(() => null))
+      );
+
+      const [rawDag, rawArch] = await Promise.all([
+        window.LWDB.getOnce(daglijstPath(activeDayStr)).catch(() => null),
+        window.LWDB.getOnce(ARCHIEF_PATH).catch(() => null)
       ]);
 
-      const schList = Array.isArray(rawSchema) ? rawSchema : (rawSchema && typeof rawSchema === 'object' ? Object.values(rawSchema) : []);
-      schemaItems = schList.map((x, i) => normalizeMedEntry(x, i));
+      archiefList = Array.isArray(rawArch)
+        ? rawArch
+        : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
 
-      // Alleen een daglijst gebruiken die ook echt bij de datum van vandaag hoort
       const isMatchingDay = rawDag && (!rawDag.datum || String(rawDag.datum).slice(0, 10) === activeDayStr);
       const existingDag = isMatchingDay
         ? (Array.isArray(rawDag.items) ? rawDag.items : (Array.isArray(rawDag) ? rawDag : []))
         : [];
 
-      dagItems = buildDagFromSchema(schemaItems, existingDag);
+      const gathered = [];
+      candidateResponses.forEach(resp => {
+        toArr(resp).forEach(entry => gathered.push(entry));
+      });
 
-      archiefList = Array.isArray(rawArch) ? rawArch : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
+      // Als er geen apart schema meer stond maar wel items in daglijst of archief, neem die namen ook mee
+      if (!gathered.length) {
+        existingDag.forEach(d => gathered.push(d));
+        archiefList.forEach(a => {
+          if (a && Array.isArray(a.items)) a.items.forEach(m => gathered.push(m));
+        });
+      }
+
+      schemaItems = mergeUniqueMeds(gathered, []);
+      if (schemaItems.length > 0) {
+        await window.LWDB.set(SCHEMA_PATH, schemaItems).catch(() => {});
+      }
+
+      dagItems = buildDagFromSchema(schemaItems, existingDag);
+      isLoaded = true;
 
       renderDagList();
       renderSchemaList();
