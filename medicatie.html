@@ -301,13 +301,13 @@
         </div>
       </div>
 
-      <!-- SNELKEUZE BLOKKEN (VASTE TIJD STANDAARD UIT TOT RECHTSTREEKS AANGETIKT) -->
+      <!-- SNELKEUZE BLOKKEN ZONDER TIJD -->
       <div class="form-group">
         <label>Snelkeuze blokken (tik om één of meerdere aan/uit te zetten)</label>
         <div class="med-quick-blocks" id="medQuickBlockChips">
-          <button type="button" class="med-block-chip" data-chip="ontbijt" onclick="window.__medToggleChip('ontbijt')">🌅 Ontbijt (08:00)</button>
-          <button type="button" class="med-block-chip" data-chip="lunch" onclick="window.__medToggleChip('lunch')">☀️ Lunch (12:30)</button>
-          <button type="button" class="med-block-chip" data-chip="diner" onclick="window.__medToggleChip('diner')">🌇 Diner (18:00)</button>
+          <button type="button" class="med-block-chip" data-chip="ontbijt" onclick="window.__medToggleChip('ontbijt')">🌅 Ontbijt</button>
+          <button type="button" class="med-block-chip" data-chip="lunch" onclick="window.__medToggleChip('lunch')">☀️ Lunch</button>
+          <button type="button" class="med-block-chip" data-chip="diner" onclick="window.__medToggleChip('diner')">🌇 Diner</button>
           <button type="button" class="med-block-chip" data-chip="vaste_tijd" onclick="window.__medToggleChip('vaste_tijd')">⏰ Vaste tijd</button>
         </div>
         <div class="form-row" id="medFixedTimeRow" style="display:none; margin-bottom:6px;">
@@ -317,12 +317,12 @@
           </div>
           <div>
             <label>Blok(ken) &amp; tijdstip (automatisch / vrij aanpasbaar)</label>
-            <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt (08:00) · Diner (18:00)">
+            <input type="text" id="medInpBlok" placeholder="Bijv. Ontbijt · Diner">
           </div>
         </div>
         <div id="medStandardBlokRow" style="margin-bottom:6px;">
           <label>Blok(ken) &amp; tijdstip (automatisch / vrij aanpasbaar)</label>
-          <input type="text" id="medInpBlokAlt" placeholder="Bijv. Ontbijt (08:00) · Diner (18:00)" oninput="document.getElementById('medInpBlok').value = this.value">
+          <input type="text" id="medInpBlokAlt" placeholder="Bijv. Ontbijt · Diner" oninput="document.getElementById('medInpBlok').value = this.value">
         </div>
       </div>
 
@@ -364,24 +364,24 @@
     const ARCHIEF_PATH = 'medicatie/archief';
 
     const STANDAARD_MEDICATIE = [
-      { id: 'med_pantoprazol', naam: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blok: 'Ontbijt (08:00)', opmerking: '1 x daags bij ontbijt', actief: true },
-      { id: 'med_bisoprolol', naam: 'Bisoprolol tablet', sterkte: '2,5 mg', inname: '1 stuk', blok: 'Ontbijt (08:00)', opmerking: '1 x daags', actief: true },
-      { id: 'med_amiodaron', naam: 'Amiodaron tablet', sterkte: '200 mg', inname: '1 stuk', blok: 'Ontbijt (08:00)', opmerking: '1 x daags', actief: true },
-      { id: 'med_fluoxetine', naam: 'FLUoxetine capsule', sterkte: '20 mg', inname: '1 stuk', blok: 'Ontbijt (08:00)', opmerking: '1 x daags', actief: true },
-      { id: 'med_alfacalcidol', naam: 'Alfacalcidol capsule', sterkte: '0,25 ug', inname: '2 stuks', blok: 'Ontbijt (08:00)', opmerking: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)', actief: true },
-      { id: 'med_sacubitril', naam: 'Sacubitril/valsartan tablet', sterkte: '24/26 mg', inname: '1 stuk', blok: 'Ontbijt (08:00) · Diner (18:00)', opmerking: '2 x daags 1 stuk (ochtend en avond)', actief: true },
-      { id: 'med_beclometason', naam: 'Beclometason/formoterol inhpr 120d next', sterkte: '200/6 ug/do', inname: '2 dosis', blok: 'Ontbijt (08:00) · Vaste tijd (22:30)', opmerking: '2 x daags 2 dosis (ochtend en op bed)', actief: true },
-      { id: 'med_sevelameer', naam: 'Sevelameer tablet (carbonaat)', sterkte: '800 mg', inname: '2 stuks', blok: 'Ontbijt (08:00) · Lunch (12:30) · Diner (18:00)', opmerking: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)', actief: true },
-      { id: 'med_acenocoumarol', naam: 'Acenocoumarol tablet', sterkte: '1 mg', inname: 'Volgens schema', blok: 'Ontbijt (08:00)', opmerking: '1 x daags volgens schema trombosedienst', actief: false },
+      { id: 'med_pantoprazol', naam: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blok: 'Ontbijt', opmerking: '1 x daags bij ontbijt', actief: true },
+      { id: 'med_bisoprolol', naam: 'Bisoprolol tablet', sterkte: '2,5 mg', inname: '1 stuk', blok: 'Ontbijt', opmerking: '1 x daags', actief: true },
+      { id: 'med_amiodaron', naam: 'Amiodaron tablet', sterkte: '200 mg', inname: '1 stuk', blok: 'Ontbijt', opmerking: '1 x daags', actief: true },
+      { id: 'med_fluoxetine', naam: 'FLUoxetine capsule', sterkte: '20 mg', inname: '1 stuk', blok: 'Ontbijt', opmerking: '1 x daags', actief: true },
+      { id: 'med_alfacalcidol', naam: 'Alfacalcidol capsule', sterkte: '0,25 ug', inname: '2 stuks', blok: 'Ontbijt', opmerking: '1 x daags 2 stuk (dosisreductie naar 2 tabl/dag)', actief: true },
+      { id: 'med_sacubitril', naam: 'Sacubitril/valsartan tablet', sterkte: '24/26 mg', inname: '1 stuk', blok: 'Ontbijt · Diner', opmerking: '2 x daags 1 stuk (ochtend en avond)', actief: true },
+      { id: 'med_beclometason', naam: 'Beclometason/formoterol inhpr 120d next', sterkte: '200/6 ug/do', inname: '2 dosis', blok: 'Ontbijt · Vaste tijd (22:30)', opmerking: '2 x daags 2 dosis (ochtend en op bed)', actief: true },
+      { id: 'med_sevelameer', naam: 'Sevelameer tablet (carbonaat)', sterkte: '800 mg', inname: '2 stuks', blok: 'Ontbijt · Lunch · Diner', opmerking: 'Bij maaltijden (zo nodig extra 1 à 2 tabl bij tussendoortjes)', actief: true },
+      { id: 'med_acenocoumarol', naam: 'Acenocoumarol tablet', sterkte: '1 mg', inname: 'Volgens schema', blok: 'Ontbijt', opmerking: '1 x daags volgens schema trombosedienst', actief: false },
       { id: 'med_pramipexol', naam: 'Pramipexol tablet (0,088 mg base)', sterkte: '0,125 mg', inname: '1 stuk', blok: 'Vaste tijd (19:00)', opmerking: '1 x daags voor het slapen', actief: true },
-      { id: 'med_vitamine_c', naam: 'Vitamine C (Dialyse medicatie)', sterkte: '500 mg', inname: '1 tablet', blok: 'Ontbijt (08:00)', opmerking: 'Dialyse medicatie – 3x/week', actief: true },
-      { id: 'med_multivit_hd', naam: 'Multivit HD (Dialyse medicatie)', sterkte: 'Standaard', inname: '1 capsule', blok: 'Ontbijt (08:00)', opmerking: 'Dialyse medicatie – 3x/week', actief: true },
-      { id: 'med_aranesp', naam: 'Aranesp (Dialyse medicatie)', sterkte: '30 mcg', inname: '1 injectie', blok: 'Ontbijt (08:00)', opmerking: 'Dialyse medicatie – wekelijks (gewijzigd 19/08/26)', actief: true },
-      { id: 'med_venofer', naam: 'Venofer (Dialyse medicatie)', sterkte: '100 mg', inname: '1 toediening', blok: 'Ontbijt (08:00)', opmerking: 'Dialyse medicatie – elke twee weken', actief: true },
-      { id: 'med_macrogol', naam: 'Macrogol/elektrolyten poeder voor drank', sterkte: '13,7 g', inname: '1 sachet', blok: 'Ontbijt (08:00)', opmerking: 'Zo nodig (dosering null in overzicht)', actief: false },
-      { id: 'med_diclofenac', naam: 'Diclofenac', sterkte: '50 mg', inname: '1 stuk', blok: 'Ontbijt (08:00) · Vaste tijd (16:30)', opmerking: '', actief: true },
-      { id: 'med_paracetamol', naam: 'Paracetamol', sterkte: '500 mg', inname: '2 stuk', blok: 'Ontbijt (08:00) · Vaste tijd (16:30)', opmerking: '', actief: true },
-      { id: 'med_eliquise', naam: 'Eliquoise', sterkte: '2,5mg', inname: '1 stuk', blok: 'Ontbijt (08:00) · Diner (18:00)', opmerking: '', actief: true }
+      { id: 'med_vitamine_c', naam: 'Vitamine C (Dialyse medicatie)', sterkte: '500 mg', inname: '1 tablet', blok: 'Ontbijt', opmerking: 'Dialyse medicatie – 3x/week', actief: true },
+      { id: 'med_multivit_hd', naam: 'Multivit HD (Dialyse medicatie)', sterkte: 'Standaard', inname: '1 capsule', blok: 'Ontbijt', opmerking: 'Dialyse medicatie – 3x/week', actief: true },
+      { id: 'med_aranesp', naam: 'Aranesp (Dialyse medicatie)', sterkte: '30 mcg', inname: '1 injectie', blok: 'Ontbijt', opmerking: 'Dialyse medicatie – wekelijks (gewijzigd 19/08/26)', actief: true },
+      { id: 'med_venofer', naam: 'Venofer (Dialyse medicatie)', sterkte: '100 mg', inname: '1 toediening', blok: 'Ontbijt', opmerking: 'Dialyse medicatie – elke twee weken', actief: true },
+      { id: 'med_macrogol', naam: 'Macrogol/elektrolyten poeder voor drank', sterkte: '13,7 g', inname: '1 sachet', blok: 'Ontbijt', opmerking: 'Zo nodig (dosering null in overzicht)', actief: false },
+      { id: 'med_diclofenac', naam: 'Diclofenac', sterkte: '50 mg', inname: '1 stuk', blok: 'Ontbijt · Vaste tijd (16:30)', opmerking: '', actief: true },
+      { id: 'med_paracetamol', naam: 'Paracetamol', sterkte: '500 mg', inname: '2 stuk', blok: 'Ontbijt · Vaste tijd (16:30)', opmerking: '', actief: true },
+      { id: 'med_eliquise', naam: 'Eliquoise', sterkte: '2,5mg', inname: '1 stuk', blok: 'Ontbijt · Diner', opmerking: '', actief: true }
     ];
 
     const DAG_GROEPEN = [
@@ -423,7 +423,7 @@
         naam,
         sterkte: String(raw.sterkte || raw.dosering || '').trim(),
         inname: String(raw.inname || '').trim(),
-        blok: String(raw.blok || 'Ontbijt (08:00)').trim(),
+        blok: String(raw.blok || 'Ontbijt').trim(),
         opmerking: String(raw.opmerking || '').trim(),
         actief: raw.actief !== false && String(raw.status || '').toLowerCase() !== 'niet actief'
       };
@@ -492,9 +492,9 @@
     window.__medSyncBlokFromChips = function() {
       const fixedTimeInp = document.getElementById('medInpVasteTijd').value.trim();
       const parts = [];
-      if (selectedChips.has('ontbijt')) parts.push('Ontbijt (08:00)');
-      if (selectedChips.has('lunch')) parts.push('Lunch (12:30)');
-      if (selectedChips.has('diner')) parts.push('Diner (18:00)');
+      if (selectedChips.has('ontbijt')) parts.push('Ontbijt');
+      if (selectedChips.has('lunch')) parts.push('Lunch');
+      if (selectedChips.has('diner')) parts.push('Diner');
       if (selectedChips.has('vaste_tijd')) {
         parts.push(fixedTimeInp ? `Vaste tijd (${fixedTimeInp})` : 'Vaste tijd');
       }
@@ -612,7 +612,6 @@
       document.getElementById('medSchemaForm').reset();
       document.getElementById('medInpActief').value = 'true';
       document.getElementById('medInpVasteTijd').value = '';
-      // Vaste tijd staat standaard UIT; alleen aangetikte chips worden gezet
       selectedChips = new Set(['ontbijt']);
       refreshChipUi();
       window.__medSyncBlokFromChips();
@@ -646,7 +645,7 @@
       let blokVal = (activeBlokInp.value || document.getElementById('medInpBlok').value || '').trim();
       if (!blokVal) {
         window.__medSyncBlokFromChips();
-        blokVal = document.getElementById('medInpBlok').value.trim() || 'Ontbijt (08:00)';
+        blokVal = document.getElementById('medInpBlok').value.trim() || 'Ontbijt';
       }
 
       const entry = {
