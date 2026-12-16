@@ -250,7 +250,7 @@
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
-        <button type="button" class="now-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 PDF naar Drive</button>
+        <button type="button" class="now-btn" onclick="window.__medExportDayPdfToDrive(window.__medTodayStr, true)">📄 PDF naar Drive</button>
         <button type="button" class="med-new-btn" onclick="window.__medBewaarLogboek()">📥 Naar Logboek</button>
       </div>
     </div>
@@ -363,7 +363,7 @@
     </div>
     <div id="medExportDiagBox" style="font-size:12px; color:var(--muted); margin-bottom:10px; word-break:break-all;"></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-      <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
+      <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(window.__medTodayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medTestDriveUpload()">🧪 Test Drive Upload</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.openPeriodPdfModal('medicatie')">📄 Maak Periode PDF</button>
@@ -411,6 +411,7 @@
     let logboek = [];
     let driveConfig = { webhookUrl: '', lastExportedDate: '' };
     let todayStr = window.LWApp.todayStr();
+    window.__medTodayStr = todayStr;
     let isReady = false;
     let selectedChips = new Set();
     let midnightTimer = null;
@@ -458,6 +459,11 @@
         window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
       }
       return chosen;
+    }
+
+    function safeAsciiBase64(rawStr) {
+      const asciiOnly = String(rawStr || '').replace(/[^\x00-\x7F]/g, '?');
+      return btoa(asciiOnly);
     }
 
     function normMed(raw, idx) {
@@ -883,7 +889,8 @@
         .replace(/[^\x20-\x7E]/g, ' ')
         .replace(/\\/g, '\\\\')
         .replace(/\(/g, '\\(')
-        .replace(/\)/g, '\\)');
+        .replace(/\)/g, '\\)')
+        .slice(0, 95);
     }
 
     function buildProfessionalPdfBase64(dateStr, rows) {
@@ -898,39 +905,39 @@
 
       const ops = [];
       ops.push('0.02 0.47 0.34 rg 36 742 523 56 re f');
-      ops.push('1 1 1 rg BT /F2 16 Tf 50 774 Td (L. WAGT - MEDICATIE DAGBON) Tj ET');
-      ops.push('1 1 1 rg BT /F1 10 Tf 50 756 Td (' + escapePdfText('Datum: ' + formatDutchLongDate(dateStr) + ' (' + dateStr + ')   |   Ingenomen: ' + taken.length + ' / ' + rows.length) + ') Tj ET');
+      ops.push('1 1 1 rg BT /F2 15 Tf 50 774 Td (L. WAGT - MEDICATIE DAGBON) Tj ET');
+      ops.push('1 1 1 rg BT /F1 9.5 Tf 50 756 Td (' + escapePdfText('Datum: ' + dateStr + ' | Ingenomen: ' + taken.length + '/' + rows.length + ' | Open: ' + open.length) + ') Tj ET');
 
-      let y = 716;
+      let y = 718;
       ['ontbijt', 'lunch', 'diner', 'vaste_tijd'].forEach(slotKey => {
         const grpRows = rows.filter(r => r.slotKey === slotKey);
-        if (y < 90) return;
+        if (y < 85) return;
 
-        ops.push('0.91 0.96 0.94 rg 36 ' + (y - 4) + ' 523 18 re f');
-        ops.push('0.02 0.47 0.34 rg BT /F2 10.5 Tf 44 ' + (y + 1) + ' Td (' + slotTitles[slotKey] + ') Tj ET');
-        y -= 22;
+        ops.push('0.91 0.96 0.94 rg 36 ' + (y - 3) + ' 523 16 re f');
+        ops.push('0.02 0.47 0.34 rg BT /F2 10 Tf 44 ' + (y + 1) + ' Td (' + slotTitles[slotKey] + ' (' + grpRows.length + ')) Tj ET');
+        y -= 19;
 
         if (!grpRows.length) {
-          ops.push('0.45 0.48 0.52 rg BT /F1 9.5 Tf 46 ' + y + ' Td (Geen medicijnen ingedeeld in dit blok.) Tj ET');
-          y -= 18;
+          ops.push('0.45 0.48 0.52 rg BT /F1 9 Tf 46 ' + y + ' Td (Geen medicijnen) Tj ET');
+          y -= 15;
           return;
         }
 
         grpRows.forEach(r => {
-          if (y < 70) return;
-          const statusStr = r.ingenomen ? ('[JA - ' + r.tijd + ']') : '[NIET INGENOMEN]';
-          const lineLeft = `${statusStr}  ${r.naam} ${r.sterkte ? '(' + r.sterkte + ')' : ''} - ${r.inname || ''}`;
+          if (y < 68) return;
+          const statusStr = r.ingenomen ? ('[' + r.tijd + ']') : '[OPEN]';
+          const lineLeft = `${statusStr} ${r.naam} ${r.sterkte ? r.sterkte : ''} ${r.inname ? '- ' + r.inname : ''}`;
           if (r.ingenomen) {
-            ops.push('0.02 0.47 0.34 rg BT /F2 9.5 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
+            ops.push('0.02 0.47 0.34 rg BT /F2 9 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
           } else {
-            ops.push('0.35 0.38 0.42 rg BT /F1 9.5 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
+            ops.push('0.35 0.38 0.42 rg BT /F1 9 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
           }
-          y -= 15;
+          y -= 13;
         });
-        y -= 6;
+        y -= 5;
       });
 
-      ops.push('0.45 0.48 0.52 rg BT /F1 8.5 Tf 36 42 Td (' + escapePdfText('Automatisch gegenereerd door L. Wagt Medicatie Beheer - Archiefmap: Bonnen Medicatie - Openstaand: ' + open.length) + ') Tj ET');
+      ops.push('0.45 0.48 0.52 rg BT /F1 8 Tf 36 42 Td (' + escapePdfText('L. Wagt Medicatie Beheer - Bonnen Medicatie - ' + dateStr) + ') Tj ET');
 
       const stream = ops.join('\n');
       const objects = [
@@ -956,7 +963,7 @@
       }
       pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
 
-      return btoa(pdf);
+      return safeAsciiBase64(pdf);
     }
 
     function sendPayloadToAppsScript(url, payloadObj) {
@@ -1003,78 +1010,83 @@
         return;
       }
       const testPdf = '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >> endobj\n4 0 obj << /Length 49 >> stream\nBT /Helvetica 14 Tf 50 750 Td (App Test Bon Drive) Tj ET\nendstream endobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000198 00000 n \ntrailer << /Size 5 /Root 1 0 R >>\nstartxref\n297\n%%EOF';
-      const b64 = btoa(testPdf);
       sendPayloadToAppsScript(webhookUrl, {
         action: 'uploadMedicatiePdf',
         folderId: DRIVE_FOLDER_ID,
         fileName: 'App_Test_Bon_Drive.pdf',
         datum: todayStr,
-        base64: b64
+        base64: safeAsciiBase64(testPdf)
       });
       updateDiagBox(`Testbestand App_Test_Bon_Drive.pdf verstuurd naar: ${webhookUrl}`);
       window.LWApp.showToast('Testbestand verstuurd naar Drive! Check je map.');
     };
 
     window.__medExportDayPdfToDrive = async function(targetDateStr, isManual = false) {
-      const dStr = targetDateStr || todayStr;
-      let rows = [];
+      try {
+        const dStr = targetDateStr || todayStr || window.LWApp.todayStr();
+        let rows = [];
 
-      if (dStr === todayStr) {
-        rows = buildSlotRows(todayChecks);
-      } else {
-        const oldDag = await window.LWDB.getOnce(dagPath(dStr)).catch(() => null);
-        if (oldDag && Array.isArray(oldDag.items)) {
-          rows = oldDag.items;
-        } else if (oldDag && oldDag.checks) {
-          rows = buildSlotRows(oldDag.checks);
+        if (dStr === todayStr) {
+          rows = buildSlotRows(todayChecks);
         } else {
-          rows = buildSlotRows({});
+          const oldDag = await window.LWDB.getOnce(dagPath(dStr)).catch(() => null);
+          if (oldDag && Array.isArray(oldDag.items)) {
+            rows = oldDag.items;
+          } else if (oldDag && oldDag.checks) {
+            rows = buildSlotRows(oldDag.checks);
+          } else {
+            rows = buildSlotRows({});
+          }
         }
-      }
 
-      await saveDateToLogboek(dStr, rows);
+        await saveDateToLogboek(dStr, rows);
 
-      const fileName = `L_Wagt_Medicatie_Bon_${dStr}.pdf`;
-      const pdfBase64 = buildProfessionalPdfBase64(dStr, rows);
-      const webhookUrl = getActiveWebhookUrl();
-      let uploadedToDrive = false;
+        const fileName = `L_Wagt_Medicatie_Bon_${dStr}.pdf`;
+        const pdfBase64 = buildProfessionalPdfBase64(dStr, rows);
+        const webhookUrl = getActiveWebhookUrl();
+        let uploadedToDrive = false;
 
-      if (webhookUrl) {
-        sendPayloadToAppsScript(webhookUrl, {
-          action: 'uploadMedicatiePdf',
-          folderId: DRIVE_FOLDER_ID,
-          folderName: 'Bonnen Medicatie',
-          fileName,
-          mimeType: 'application/pdf',
-          datum: dStr,
-          base64: pdfBase64
-        });
-        uploadedToDrive = true;
-      }
+        if (webhookUrl) {
+          sendPayloadToAppsScript(webhookUrl, {
+            action: 'uploadMedicatiePdf',
+            folderId: DRIVE_FOLDER_ID,
+            folderName: 'Bonnen Medicatie',
+            fileName,
+            mimeType: 'application/pdf',
+            datum: dStr,
+            base64: pdfBase64
+          });
+          uploadedToDrive = true;
+        }
 
-      if (!uploadedToDrive || isManual) {
-        const byteChars = atob(pdfBase64);
-        const byteNums = new Array(byteChars.length);
-        for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
-        const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
+        if (!uploadedToDrive || isManual) {
+          const byteChars = atob(pdfBase64);
+          const byteNums = new Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+          const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
 
-      driveConfig.lastExportedDate = dStr;
-      await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
+        driveConfig.lastExportedDate = dStr;
+        await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
 
-      const statusMsg = uploadedToDrive
-        ? `PDF-bon (${fileName}) verzonden naar Drive 'Bonnen Medicatie'.`
-        : `Geen WebApp-URL ingesteld: ${fileName} lokaal gedownload.`;
-      updateDiagBox(statusMsg);
+        const statusMsg = uploadedToDrive
+          ? `Dagbon ${fileName} (${rows.length} regels) verstuurd naar Drive 'Bonnen Medicatie'.`
+          : `Geen WebApp-URL ingesteld: ${fileName} lokaal gedownload.`;
+        updateDiagBox(statusMsg);
 
-      if (isManual) {
-        window.LWApp.showToast(statusMsg, uploadedToDrive ? undefined : 'error');
+        if (isManual) {
+          window.LWApp.showToast(statusMsg, uploadedToDrive ? undefined : 'error');
+        }
+      } catch (err) {
+        const errMsg = 'Fout bij dagbon PDF: ' + (err && err.message ? err.message : String(err));
+        updateDiagBox(errMsg);
+        if (isManual) window.LWApp.showToast(errMsg, 'error');
       }
     };
 
@@ -1085,6 +1097,7 @@
       }
 
       todayStr = newDateStr;
+      window.__medTodayStr = todayStr;
       todayChecks = {};
       document.getElementById('medFullDateText').textContent = formatDutchLongDate(todayStr);
 
@@ -1161,6 +1174,7 @@
 
     (async function initMedBeheer() {
       todayStr = window.LWApp.todayStr();
+      window.__medTodayStr = todayStr;
       const yesterdayStr = getYesterdayStr(todayStr);
       document.getElementById('medFullDateText').textContent = formatDutchLongDate(todayStr);
 
