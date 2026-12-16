@@ -220,7 +220,7 @@
   }
   .med-check-row.taken {
     border-color: #10b981;
-    background: rgba(16, 185, 129, 0.10);
+    background: rgba(16, 185, 129, 0.12);
   }
 </style>
 
@@ -246,10 +246,11 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
-        <div style="font-size:12px; color:var(--muted);">Vink elk medicijn pas aan nadat het daadwerkelijk is ingenomen</div>
+        <div style="font-size:12px; color:var(--muted);">Aangevinkte medicijnen blijven bewaard; om 00:00 volgt automatisch een PDF-bon in Drive</div>
       </div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
+        <button type="button" class="now-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 PDF naar Drive</button>
         <button type="button" class="med-new-btn" onclick="window.__medBewaarLogboek()">📥 Naar Logboek</button>
       </div>
     </div>
@@ -346,13 +347,23 @@
   <div id="medLogboekContainer"></div>
 </div>
 
-<!-- SCHERM 4: EXCEL / PDF EXPORT -->
+<!-- SCHERM 4: EXCEL / PDF & DRIVE KOPPELING -->
 <div id="medViewExport" style="display:none;">
   <div class="settings-box">
-    <div class="overview-main">📊 Medicatie Exporteren</div>
-    <div class="overview-sub" style="margin-bottom:12px;">Download een Excel-compatibel CSV-bestand of maak een professionele periode-PDF.</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="med-new-btn" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
+    <div class="overview-main">📊 Medicatie Exporteren &amp; Drive Bonnen</div>
+    <div class="overview-sub" style="margin-bottom:10px;">
+      Elke dag om <strong>00:00</strong> wordt het dagformulier automatisch als PDF-bon opgeslagen in je Google Drive-map <strong>Bonnen Medicatie</strong> en wordt het nieuwe dagformulier klaargezet.
+    </div>
+    <div class="form-group">
+      <label>Google Apps Script WebApp URL (voor automatische Drive-upload naar Bonnen Medicatie)</label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="url" id="medDriveWebhookInp" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;">
+        <button type="button" class="med-new-btn" onclick="window.__medSaveDriveWebhook()">💾 URL Opslaan</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+      <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(todayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
+      <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.openPeriodPdfModal('medicatie')">📄 Maak Periode PDF</button>
     </div>
   </div>
@@ -362,6 +373,8 @@
   (function() {
     const SCHEMA_PATH = 'medicatie/lijst';
     const ARCHIEF_PATH = 'medicatie/archief';
+    const DRIVE_CONFIG_PATH = 'medicatie/config';
+    const DRIVE_FOLDER_ID = '1td8JMh9MQ9CePk9IbunCJuKTHRRSAMEu';
 
     const STANDAARD_MEDICATIE = [
       { id: 'med_pantoprazol', naam: 'Pantoprazol tablet msr', sterkte: '40 mg', inname: '1 stuk', blok: 'Ontbijt', opmerking: '1 x daags bij ontbijt', actief: true },
@@ -394,12 +407,25 @@
     let meds = [];
     let todayChecks = {};
     let logboek = [];
+    let driveConfig = { webhookUrl: '', lastExportedDate: '' };
     let todayStr = window.LWApp.todayStr();
     let isReady = false;
     let selectedChips = new Set();
+    let midnightTimer = null;
 
     function dagPath(dStr) {
       return `medicatie/daglijst/${dStr}`;
+    }
+
+    function getYesterdayStr(dStr) {
+      const p = (dStr || '').split('-').map(Number);
+      if (p.length !== 3) return '';
+      const dt = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+      dt.setDate(dt.getDate() - 1);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function formatDutchLongDate(dStr) {
@@ -583,6 +609,7 @@
       if (!item) return;
       item.actief = !item.actief;
       await window.LWDB.set(SCHEMA_PATH, meds);
+      await persistTodayChecks();
       window.__medRenderLijst();
       renderDagFormulier();
       window.LWApp.showToast(`${item.naam}: ${item.actief ? 'Actief' : 'Niet actief'}`);
@@ -629,6 +656,7 @@
       if (!item || !confirm(`"${item.naam}" verwijderen uit de medicijnenlijst?`)) return;
       meds = meds.filter(m => m.id !== id);
       await window.LWDB.set(SCHEMA_PATH, meds);
+      await persistTodayChecks();
       window.__medCloseForm();
       window.__medRenderLijst();
       renderDagFormulier();
@@ -667,20 +695,21 @@
       }
 
       await window.LWDB.set(SCHEMA_PATH, meds);
+      await persistTodayChecks();
       window.__medCloseForm();
       window.__medRenderLijst();
       renderDagFormulier();
       window.LWApp.showToast('Medicijn opgeslagen.');
     });
 
-    function buildSlotRows() {
+    function buildSlotRows(checksMap = todayChecks) {
       const activeMeds = meds.filter(m => m.actief === true);
       const rows = [];
       activeMeds.forEach(m => {
         const slots = getSlotsForMed(m);
         slots.forEach(slotKey => {
           const k = checkKey(m.id, slotKey);
-          const chk = todayChecks[k];
+          const chk = checksMap[k];
           const isTaken = !!(chk && chk.ingenomen === true && chk.tijd);
           rows.push({
             key: k,
@@ -701,9 +730,10 @@
     }
 
     async function persistTodayChecks() {
-      const allRows = buildSlotRows();
+      const allRows = buildSlotRows(todayChecks);
       await window.LWDB.set(dagPath(todayStr), {
         datum: todayStr,
+        checks: todayChecks,
         items: allRows
       });
     }
@@ -711,7 +741,7 @@
     function renderDagFormulier() {
       const box = document.getElementById('medDagContainer');
       if (!box) return;
-      const allRows = buildSlotRows();
+      const allRows = buildSlotRows(todayChecks);
       const takenCount = allRows.filter(r => r.ingenomen === true).length;
 
       document.getElementById('medDagTeller').textContent = `${takenCount} / ${allRows.length} ingenomen vandaag`;
@@ -768,13 +798,17 @@
       if (!isReady) return;
       const cur = todayChecks[key];
       const nextTaken = !(cur && cur.ingenomen === true && cur.tijd);
-      todayChecks[key] = {
-        ingenomen: nextTaken,
-        tijd: nextTaken ? window.LWApp.nowTimeStr() : ''
-      };
+      if (nextTaken) {
+        todayChecks[key] = {
+          ingenomen: true,
+          tijd: window.LWApp.nowTimeStr()
+        };
+      } else {
+        delete todayChecks[key];
+      }
       await persistTodayChecks();
       renderDagFormulier();
-      const row = buildSlotRows().find(r => r.key === key);
+      const row = buildSlotRows(todayChecks).find(r => r.key === key);
       window.LWApp.showToast(
         nextTaken
           ? `${row ? row.naam : 'Medicijn'} afgevinkt (${todayChecks[key].tijd})`
@@ -790,23 +824,228 @@
       window.LWApp.showToast('Vinkjes van vandaag gereset.');
     };
 
+    async function saveDateToLogboek(dateStr, rows) {
+      const takenItems = rows.filter(r => r.ingenomen === true && r.tijd);
+      if (!takenItems.length) return;
+      logboek = logboek.filter(entry => entry.datum !== dateStr);
+      logboek.unshift({
+        datum: dateStr,
+        opgeslagenOp: `${dateStr} ${window.LWApp.nowTimeStr()}`,
+        items: takenItems
+      });
+      await window.LWDB.set(ARCHIEF_PATH, logboek);
+    }
+
     window.__medBewaarLogboek = async function() {
       if (!isReady) return;
-      const takenItems = buildSlotRows().filter(r => r.ingenomen === true && r.tijd);
+      const allRows = buildSlotRows(todayChecks);
+      const takenItems = allRows.filter(r => r.ingenomen === true && r.tijd);
       if (!takenItems.length) {
         window.LWApp.showToast('Er zijn vandaag nog geen medicijnen aangevinkt.', 'error');
         return;
       }
-
-      logboek = logboek.filter(entry => entry.datum !== todayStr);
-      logboek.unshift({
-        datum: todayStr,
-        opgeslagenOp: `${todayStr} ${window.LWApp.nowTimeStr()}`,
-        items: takenItems
-      });
-      await window.LWDB.set(ARCHIEF_PATH, logboek);
+      await saveDateToLogboek(todayStr, allRows);
       window.LWApp.showToast(`${takenItems.length} ingenomen medicijn(en) opgeslagen in Logboek.`);
     };
+
+    function escapePdfText(str) {
+      return String(str || '')
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function buildProfessionalPdfBase64(dateStr, rows) {
+      const taken = rows.filter(r => r.ingenomen === true);
+      const open = rows.filter(r => !r.ingenomen);
+      const slotTitles = {
+        ontbijt: 'ONTBIJT',
+        lunch: 'LUNCH',
+        diner: 'DINER',
+        vaste_tijd: 'VASTE TIJD'
+      };
+
+      const ops = [];
+      ops.push('0.02 0.47 0.34 rg 36 742 523 56 re f');
+      ops.push('1 1 1 rg BT /F2 16 Tf 50 774 Td (L. WAGT - MEDICATIE DAGBON) Tj ET');
+      ops.push('1 1 1 rg BT /F1 10 Tf 50 756 Td (' + escapePdfText('Datum: ' + formatDutchLongDate(dateStr) + ' (' + dateStr + ')   |   Ingenomen: ' + taken.length + ' / ' + rows.length) + ') Tj ET');
+
+      let y = 716;
+      ['ontbijt', 'lunch', 'diner', 'vaste_tijd'].forEach(slotKey => {
+        const grpRows = rows.filter(r => r.slotKey === slotKey);
+        if (y < 90) return;
+
+        ops.push('0.91 0.96 0.94 rg 36 ' + (y - 4) + ' 523 18 re f');
+        ops.push('0.02 0.47 0.34 rg BT /F2 10.5 Tf 44 ' + (y + 1) + ' Td (' + slotTitles[slotKey] + ') Tj ET');
+        y -= 22;
+
+        if (!grpRows.length) {
+          ops.push('0.45 0.48 0.52 rg BT /F1 9.5 Tf 46 ' + y + ' Td (Geen medicijnen ingedeeld in dit blok.) Tj ET');
+          y -= 18;
+          return;
+        }
+
+        grpRows.forEach(r => {
+          if (y < 70) return;
+          const statusStr = r.ingenomen ? ('[JA - ' + r.tijd + ']') : '[NIET INGENOMEN]';
+          const lineLeft = `${statusStr}  ${r.naam} ${r.sterkte ? '(' + r.sterkte + ')' : ''} - ${r.inname || ''}`;
+          if (r.ingenomen) {
+            ops.push('0.02 0.47 0.34 rg BT /F2 9.5 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
+          } else {
+            ops.push('0.35 0.38 0.42 rg BT /F1 9.5 Tf 44 ' + y + ' Td (' + escapePdfText(lineLeft) + ') Tj ET');
+          }
+          y -= 15;
+        });
+        y -= 6;
+      });
+
+      ops.push('0.45 0.48 0.52 rg BT /F1 8.5 Tf 36 42 Td (' + escapePdfText('Automatisch gegenereerd door L. Wagt Medicatie Beheer · Archiefmap: Bonnen Medicatie · Openstaand: ' + open.length) + ') Tj ET');
+
+      const stream = ops.join('\n');
+      const objects = [
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj',
+        '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+        '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj',
+        `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`
+      ];
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach(obj => {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      });
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+      return btoa(unescape(encodeURIComponent(pdf)));
+    }
+
+    window.__medSaveDriveWebhook = async function() {
+      const val = document.getElementById('medDriveWebhookInp').value.trim();
+      driveConfig.webhookUrl = val;
+      await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig);
+      window.LWApp.showToast('Drive WebApp-URL opgeslagen.');
+    };
+
+    window.__medExportDayPdfToDrive = async function(targetDateStr, isManual = false) {
+      const dStr = targetDateStr || todayStr;
+      let rows = [];
+
+      if (dStr === todayStr) {
+        rows = buildSlotRows(todayChecks);
+      } else {
+        const oldDag = await window.LWDB.getOnce(dagPath(dStr)).catch(() => null);
+        if (oldDag && Array.isArray(oldDag.items)) {
+          rows = oldDag.items;
+        } else if (oldDag && oldDag.checks) {
+          rows = buildSlotRows(oldDag.checks);
+        } else {
+          rows = buildSlotRows({});
+        }
+      }
+
+      await saveDateToLogboek(dStr, rows);
+
+      const fileName = `L_Wagt_Medicatie_Bon_${dStr}.pdf`;
+      const pdfBase64 = buildProfessionalPdfBase64(dStr, rows);
+      const payload = {
+        action: 'uploadMedicatiePdf',
+        folderId: DRIVE_FOLDER_ID,
+        folderName: 'Bonnen Medicatie',
+        fileName,
+        mimeType: 'application/pdf',
+        datum: dStr,
+        base64: pdfBase64,
+        items: rows
+      };
+
+      let uploadedToDrive = false;
+
+      if (typeof window.uploadPdfToDrive === 'function') {
+        try {
+          await window.uploadPdfToDrive(pdfBase64, fileName, DRIVE_FOLDER_ID);
+          uploadedToDrive = true;
+        } catch (e) {}
+      }
+
+      const webhookUrl = (driveConfig.webhookUrl || window.LW_DRIVE_WEBAPP_URL || '').trim();
+      if (!uploadedToDrive && webhookUrl) {
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          uploadedToDrive = true;
+        } catch (e) {}
+      }
+
+      if (!uploadedToDrive || isManual) {
+        const byteChars = atob(pdfBase64);
+        const byteNums = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+        const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      driveConfig.lastExportedDate = dStr;
+      await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
+
+      if (isManual) {
+        window.LWApp.showToast(
+          uploadedToDrive
+            ? `PDF-bon (${fileName}) naar Drive 'Bonnen Medicatie' gestuurd!`
+            : `PDF-bon (${fileName}) aangemaakt (stel onder Excel/PDF evt. je Apps Script URL in voor stille Drive-upload).`
+        );
+      }
+    };
+
+    async function handleMidnightRollover(newDateStr) {
+      const prevDateStr = todayStr;
+      if (driveConfig.lastExportedDate !== prevDateStr) {
+        await window.__medExportDayPdfToDrive(prevDateStr, false);
+      }
+
+      todayStr = newDateStr;
+      todayChecks = {};
+      document.getElementById('medFullDateText').textContent = formatDutchLongDate(todayStr);
+
+      const existingNewDay = await window.LWDB.getOnce(dagPath(todayStr)).catch(() => null);
+      if (existingNewDay && existingNewDay.checks) {
+        todayChecks = existingNewDay.checks;
+      } else {
+        await persistTodayChecks();
+      }
+
+      renderDagFormulier();
+      window.LWApp.showToast(`00:00 — Vorige dag als PDF naar Drive gezet & nieuw dagformulier (${todayStr}) klaargezet!`);
+    }
+
+    function scheduleMidnightCheck() {
+      if (midnightTimer) clearInterval(midnightTimer);
+      midnightTimer = setInterval(async () => {
+        if (!isReady) return;
+        const currentStr = window.LWApp.todayStr();
+        if (currentStr !== todayStr) {
+          await handleMidnightRollover(currentStr);
+        }
+      }, 15000);
+    }
 
     function renderLogboek() {
       const box = document.getElementById('medLogboekContainer');
@@ -821,7 +1060,10 @@
           <div class="overview-card">
             <div class="overview-head">
               <span>📅 ${window.LWApp.esc(entry.datum || '-')}</span>
-              <span>${list.length} ingenomen</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span>${list.length} ingenomen</span>
+                <button type="button" class="med-edit-btn" onclick="window.__medExportDayPdfToDrive('${window.LWApp.esc(entry.datum || '')}', true)">📄 PDF</button>
+              </div>
             </div>
             ${list.map(m => `
               <div class="overview-sub">✅ <strong>${window.LWApp.esc(m.naam)}</strong> ${m.sterkte ? '(' + window.LWApp.esc(m.sterkte) + ')' : ''} — ${window.LWApp.esc(m.tijd || '')}</div>
@@ -856,13 +1098,25 @@
 
     (async function initMedBeheer() {
       todayStr = window.LWApp.todayStr();
+      const yesterdayStr = getYesterdayStr(todayStr);
       document.getElementById('medFullDateText').textContent = formatDutchLongDate(todayStr);
 
-      const [rawList, rawDag, rawArch] = await Promise.all([
+      const [rawList, rawDag, rawYesterday, rawArch, rawCfg] = await Promise.all([
         window.LWDB.getOnce(SCHEMA_PATH).catch(() => null),
         window.LWDB.getOnce(dagPath(todayStr)).catch(() => null),
-        window.LWDB.getOnce(ARCHIEF_PATH).catch(() => null)
+        yesterdayStr ? window.LWDB.getOnce(dagPath(yesterdayStr)).catch(() => null) : Promise.resolve(null),
+        window.LWDB.getOnce(ARCHIEF_PATH).catch(() => null),
+        window.LWDB.getOnce(DRIVE_CONFIG_PATH).catch(() => null)
       ]);
+
+      if (rawCfg && typeof rawCfg === 'object') {
+        driveConfig = {
+          webhookUrl: String(rawCfg.webhookUrl || '').trim(),
+          lastExportedDate: String(rawCfg.lastExportedDate || '').trim()
+        };
+      }
+      const webhookInp = document.getElementById('medDriveWebhookInp');
+      if (webhookInp) webhookInp.value = driveConfig.webhookUrl;
 
       const parsedRemote = Array.isArray(rawList)
         ? rawList.map((r, i) => normMed(r, i)).filter(Boolean)
@@ -877,11 +1131,29 @@
         await window.LWDB.set(SCHEMA_PATH, meds).catch(() => {});
       }
 
+      logboek = Array.isArray(rawArch)
+        ? rawArch
+        : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
+
+      if (yesterdayStr && rawYesterday && driveConfig.lastExportedDate !== yesterdayStr) {
+        await window.__medExportDayPdfToDrive(yesterdayStr, false);
+      }
+
       todayChecks = {};
-      if (rawDag && (!rawDag.datum || String(rawDag.datum).slice(0, 10) === todayStr) && Array.isArray(rawDag.items)) {
+      if (rawDag && rawDag.checks && typeof rawDag.checks === 'object') {
+        Object.keys(rawDag.checks).forEach(k => {
+          const v = rawDag.checks[k];
+          if (v && v.ingenomen === true && String(v.tijd || '').trim()) {
+            todayChecks[k] = {
+              ingenomen: true,
+              tijd: String(v.tijd).trim()
+            };
+          }
+        });
+      } else if (rawDag && Array.isArray(rawDag.items)) {
         rawDag.items.forEach(it => {
           if (it && it.ingenomen === true && String(it.tijd || '').trim()) {
-            const match = meds.find(m => m.id === it.id || m.naam.toLowerCase() === String(it.naam || '').toLowerCase());
+            const match = meds.find(m => m.id === it.medId || m.id === it.id || m.naam.toLowerCase() === String(it.naam || '').toLowerCase());
             if (match) {
               const slots = getSlotsForMed(match);
               const slot = slots.includes(it.slotKey) ? it.slotKey : slots[0];
@@ -894,11 +1166,12 @@
         });
       }
 
-      logboek = Array.isArray(rawArch)
-        ? rawArch
-        : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
+      if (!rawDag) {
+        await persistTodayChecks();
+      }
 
       isReady = true;
+      scheduleMidnightCheck();
       window.__medSwitchView('dag');
     })();
   })();
