@@ -222,6 +222,24 @@
     border-color: #10b981;
     background: rgba(16, 185, 129, 0.12);
   }
+  .med-kwartier-box {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .med-kwartier-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .med-kwartier-list {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
 </style>
 
 <div class="med-banner">
@@ -246,10 +264,11 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:14px; font-weight:800;" id="medDagTeller">0 / 0 ingenomen vandaag</div>
-        <div style="font-size:12px; color:var(--muted);" id="medDriveStatusText">Aangevinkte medicijnen blijven bewaard; om 00:00 volgt automatisch een PDF-bon in Drive</div>
+        <div style="font-size:12px; color:var(--muted);" id="medDriveStatusText">Per kwartier (15 min) maximaal 1 agendavermelding · Om 00:00 PDF-bon naar Drive</div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" class="now-btn" onclick="window.__medResetVandaag()">↺ Reset vandaag</button>
+        <button type="button" class="now-btn" onclick="window.__medExportAgendaQuarterEntries()">📅 Agenda (15m)</button>
         <button type="button" class="now-btn" onclick="window.__medExportDayPdfToDrive(window.__medTodayStr, true)">📄 PDF naar Drive</button>
         <button type="button" class="med-new-btn" onclick="window.__medBewaarLogboek()">📥 Naar Logboek</button>
       </div>
@@ -257,6 +276,14 @@
   </div>
 
   <div id="medDagContainer"></div>
+
+  <div class="settings-box" style="padding:12px;">
+    <div class="overview-main" style="margin-bottom:6px;">📅 Kwartier-vermeldingen voor Agenda (15 min per blok)</div>
+    <div class="overview-sub" style="margin-bottom:8px;">
+      Medicijnen binnen hetzelfde kwartier worden samengevoegd tot <strong>1 agendavermelding van 15 minuten</strong>.
+    </div>
+    <div id="medAgendaQuarterPreview"></div>
+  </div>
 </div>
 
 <!-- SCHERM 2: MEDICATIJNENLIJST -->
@@ -350,9 +377,32 @@
 <!-- SCHERM 4: EXCEL / PDF & DRIVE KOPPELING -->
 <div id="medViewExport" style="display:none;">
   <div class="settings-box">
-    <div class="overview-main">📊 Medicatie Exporteren &amp; Drive Bonnen</div>
+    <div class="overview-main">📊 Medicatie Exporteren, Agenda (15m) &amp; Drive Bonnen</div>
     <div class="overview-sub" style="margin-bottom:10px;">
-      Elke dag om <strong>00:00</strong> wordt het dagformulier automatisch als PDF-bon opgeslagen in je Google Drive-map <strong>Bonnen Medicatie</strong> en wordt het nieuwe dagformulier klaargezet.
+      Per kwartier (15 minuten) wordt <strong>1 agendavermelding</strong> samengesteld. Elke dag om <strong>00:00</strong> wordt het dagformulier als PDF-bon opgeslagen in je Google Drive-map <strong>Bonnen Medicatie</strong>.
+    </div>
+    <div class="form-group">
+      <label>Standaard tijden per blok (op kwartier afgerond, voor Agenda 15m)</label>
+      <div class="form-row">
+        <div>
+          <label>Ontbijt tijd</label>
+          <input type="time" id="medTijdOntbijt" value="08:00" onchange="window.__medSaveAgendaTimes()">
+        </div>
+        <div>
+          <label>Lunch tijd</label>
+          <input type="time" id="medTijdLunch" value="12:30" onchange="window.__medSaveAgendaTimes()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Diner tijd</label>
+          <input type="time" id="medTijdDiner" value="18:00" onchange="window.__medSaveAgendaTimes()">
+        </div>
+        <div>
+          <label>Duur per agendavermelding</label>
+          <input type="text" value="15 minuten (1 kwartier)" readonly>
+        </div>
+      </div>
     </div>
     <div class="form-group">
       <label>Google Apps Script WebApp URL (/exec)</label>
@@ -363,6 +413,7 @@
     </div>
     <div id="medExportDiagBox" style="font-size:12px; color:var(--muted); margin-bottom:10px; word-break:break-all;"></div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+      <button type="button" class="med-new-btn" onclick="window.__medExportAgendaQuarterEntries()">📅 Exporteer Agenda (15m .ics)</button>
       <button type="button" class="med-new-btn" onclick="window.__medExportDayPdfToDrive(window.__medTodayStr, true)">📄 Nu Dagbon PDF naar Drive</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medTestDriveUpload()">🧪 Test Drive Upload</button>
       <button type="button" class="now-btn" style="padding:9px 13px;" onclick="window.__medExportCsv()">📊 Download Excel (CSV)</button>
@@ -409,7 +460,11 @@
     let meds = [];
     let todayChecks = {};
     let logboek = [];
-    let driveConfig = { webhookUrl: '', lastExportedDate: '' };
+    let driveConfig = {
+      webhookUrl: '',
+      lastExportedDate: '',
+      tijden: { ontbijt: '08:00', lunch: '12:30', diner: '18:00' }
+    };
     let todayStr = window.LWApp.todayStr();
     window.__medTodayStr = todayStr;
     let isReady = false;
@@ -441,6 +496,28 @@
         month: 'long',
         year: 'numeric'
       });
+    }
+
+    // Rondt elke HH:MM af op het begin van het betreffende kwartier (00, 15, 30, 45)
+    function floorToQuarter(timeStr) {
+      const m = String(timeStr || '').match(/\b(\d{1,2}):(\d{2})\b/);
+      if (!m) return '08:00';
+      let h = Number(m[1]);
+      let min = Number(m[2]);
+      if (Number.isNaN(h) || Number.isNaN(min)) return '08:00';
+      h = Math.max(0, Math.min(23, h));
+      min = Math.max(0, Math.min(59, min));
+      const qMin = Math.floor(min / 15) * 15;
+      return `${String(h).padStart(2, '0')}:${String(qMin).padStart(2, '0')}`;
+    }
+
+    function addMinutesToTime(timeStr, addMins) {
+      const q = floorToQuarter(timeStr);
+      const [h, m] = q.split(':').map(Number);
+      const total = (h * 60 + m + addMins + 1440) % 1440;
+      const nh = Math.floor(total / 60);
+      const nm = total % 60;
+      return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
     }
 
     function updateDiagBox(msg) {
@@ -763,6 +840,140 @@
       return rows;
     }
 
+    // Groepeert actieve medicijnen per kwartier (1 kwartier = 1 agendavermelding van 15 minuten)
+    function buildQuarterAgendaEntries(rows = buildSlotRows(todayChecks)) {
+      const times = (driveConfig && driveConfig.tijden) || {};
+      const byQuarter = new Map();
+
+      rows.forEach(r => {
+        let rawTime = '';
+        let labelPrefix = '';
+        if (r.slotKey === 'vaste_tijd' && r.fixedTime) {
+          rawTime = r.fixedTime;
+          labelPrefix = 'Vaste tijd';
+        } else if (r.slotKey === 'ontbijt') {
+          rawTime = times.ontbijt || '08:00';
+          labelPrefix = 'Ontbijt';
+        } else if (r.slotKey === 'lunch') {
+          rawTime = times.lunch || '12:30';
+          labelPrefix = 'Lunch';
+        } else if (r.slotKey === 'diner') {
+          rawTime = times.diner || '18:00';
+          labelPrefix = 'Diner';
+        } else {
+          rawTime = r.fixedTime || times.ontbijt || '08:00';
+          labelPrefix = 'Medicatie';
+        }
+
+        const qStart = floorToQuarter(rawTime);
+        const qEnd = addMinutesToTime(qStart, 15);
+
+        if (!byQuarter.has(qStart)) {
+          byQuarter.set(qStart, {
+            startTime: qStart,
+            endTime: qEnd,
+            durationMinutes: 15,
+            labels: new Set(),
+            items: []
+          });
+        }
+
+        const bucket = byQuarter.get(qStart);
+        bucket.labels.add(labelPrefix);
+        bucket.items.push(r);
+      });
+
+      return Array.from(byQuarter.values())
+        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+        .map(b => {
+          const labelsArr = Array.from(b.labels);
+          const title = `💊 Medicatie — ${labelsArr.join(' / ')} (${b.startTime}–${b.endTime})`;
+          const lines = b.items.map(it => {
+            const parts = [it.naam, it.sterkte, it.inname ? `(${it.inname})` : ''].filter(Boolean);
+            return `• ${parts.join(' ')}`;
+          });
+          return {
+            startTime: b.startTime,
+            endTime: b.endTime,
+            durationMinutes: 15,
+            title,
+            description: lines.join('\n'),
+            items: b.items
+          };
+        });
+    }
+
+    function renderQuarterAgendaPreview() {
+      const box = document.getElementById('medAgendaQuarterPreview');
+      if (!box) return;
+      const entries = buildQuarterAgendaEntries(buildSlotRows(todayChecks));
+      if (!entries.length) {
+        box.innerHTML = '<div class="med-item-meta">Geen kwartier-vermeldingen voor vandaag.</div>';
+        return;
+      }
+      box.innerHTML = entries.map(ev => `
+        <div class="med-kwartier-box">
+          <div class="med-kwartier-title">🕒 ${window.LWApp.esc(ev.startTime)} – ${window.LWApp.esc(ev.endTime)} (15 min) · ${window.LWApp.esc(ev.title)}</div>
+          <div class="med-kwartier-list">${ev.items.map(it =>
+            `${window.LWApp.esc(it.naam)}${it.sterkte ? ' ' + window.LWApp.esc(it.sterkte) : ''}${it.inname ? ' (' + window.LWApp.esc(it.inname) + ')' : ''}`
+          ).join(' · ')}</div>
+        </div>
+      `).join('');
+    }
+
+    window.__medSaveAgendaTimes = async function() {
+      const o = document.getElementById('medTijdOntbijt')?.value || '08:00';
+      const l = document.getElementById('medTijdLunch')?.value || '12:30';
+      const d = document.getElementById('medTijdDiner')?.value || '18:00';
+      driveConfig.tijden = {
+        ontbijt: floorToQuarter(o),
+        lunch: floorToQuarter(l),
+        diner: floorToQuarter(d)
+      };
+      document.getElementById('medTijdOntbijt').value = driveConfig.tijden.ontbijt;
+      document.getElementById('medTijdLunch').value = driveConfig.tijden.lunch;
+      document.getElementById('medTijdDiner').value = driveConfig.tijden.diner;
+      await window.LWDB.set(DRIVE_CONFIG_PATH, driveConfig).catch(() => {});
+      renderQuarterAgendaPreview();
+      window.LWApp.showToast('Kwartiertijden voor de agenda opgeslagen.');
+    };
+
+    window.__medExportAgendaQuarterEntries = function() {
+      const entries = buildQuarterAgendaEntries(buildSlotRows(todayChecks));
+      if (!entries.length) {
+        window.LWApp.showToast('Geen agendavermeldingen om te exporteren.', 'error');
+        return;
+      }
+      const dCompact = todayStr.replace(/-/g, '');
+      const icsLines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//L. Wagt//Medicatie Beheer 15m//NL'
+      ];
+      entries.forEach((ev, idx) => {
+        const sCompact = ev.startTime.replace(':', '') + '00';
+        const eCompact = ev.endTime.replace(':', '') + '00';
+        const descEsc = ev.description.replace(/\n/g, '\\n');
+        icsLines.push('BEGIN:VEVENT');
+        icsLines.push(`UID:lw-med-${dCompact}-${sCompact}-${idx}@lwagt`);
+        icsLines.push(`DTSTART:${dCompact}T${sCompact}`);
+        icsLines.push(`DTEND:${dCompact}T${eCompact}`);
+        icsLines.push(`SUMMARY:${ev.title}`);
+        icsLines.push(`DESCRIPTION:${descEsc}`);
+        icsLines.push('END:VEVENT');
+      });
+      icsLines.push('END:VCALENDAR');
+
+      const blob = new Blob([icsLines.join('\r\n')], { type: 'text/calendar;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `L_Wagt_Medicatie_Agenda_15m_${todayStr}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      window.LWApp.showToast(`${entries.length} kwartier-vermelding(en) (15 min) geëxporteerd naar agenda (.ics).`);
+    };
+
     async function persistTodayChecks() {
       const allRows = buildSlotRows(todayChecks);
       await window.LWDB.set(dagPath(todayStr), {
@@ -782,6 +993,7 @@
 
       if (!allRows.length) {
         box.innerHTML = '<div class="overview-card">Geen actieve medicijnen op het dagformulier.</div>';
+        renderQuarterAgendaPreview();
         return;
       }
 
@@ -826,6 +1038,8 @@
           </div>
         `;
       }).join('');
+
+      renderQuarterAgendaPreview();
     }
 
     window.__medToggleSlotItem = async function(key) {
@@ -1189,11 +1403,19 @@
       if (rawCfg && typeof rawCfg === 'object') {
         driveConfig = {
           webhookUrl: String(rawCfg.webhookUrl || '').trim(),
-          lastExportedDate: String(rawCfg.lastExportedDate || '').trim()
+          lastExportedDate: String(rawCfg.lastExportedDate || '').trim(),
+          tijden: {
+            ontbijt: floorToQuarter((rawCfg.tijden && rawCfg.tijden.ontbijt) || '08:00'),
+            lunch: floorToQuarter((rawCfg.tijden && rawCfg.tijden.lunch) || '12:30'),
+            diner: floorToQuarter((rawCfg.tijden && rawCfg.tijden.diner) || '18:00')
+          }
         };
       }
       const webhookInp = document.getElementById('medDriveWebhookInp');
       if (webhookInp) webhookInp.value = driveConfig.webhookUrl;
+      if (document.getElementById('medTijdOntbijt')) document.getElementById('medTijdOntbijt').value = driveConfig.tijden.ontbijt;
+      if (document.getElementById('medTijdLunch')) document.getElementById('medTijdLunch').value = driveConfig.tijden.lunch;
+      if (document.getElementById('medTijdDiner')) document.getElementById('medTijdDiner').value = driveConfig.tijden.diner;
 
       const parsedRemote = Array.isArray(rawList)
         ? rawList.map((r, i) => normMed(r, i)).filter(Boolean)
