@@ -76,7 +76,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:13px; font-weight:800;" id="medProgressText">0 / 0 ingenomen</div>
-        <div style="font-size:11.5px; color:var(--muted);">Vink elk medicijn aan zodra het is ingenomen</div>
+        <div style="font-size:11.5px; color:var(--muted);">Vink elk medicijn pas aan nadat het is ingenomen</div>
       </div>
       <div style="display:flex; gap:6px;">
         <button type="button" class="now-btn" onclick="window.__medResetDayChecks()">↺ Alles uit</button>
@@ -91,7 +91,7 @@
   <div id="medDagListContainer"></div>
 </div>
 
-<!-- TAB 2: MEDICATIESCHEma BEHEREN -->
+<!-- TAB 2: MEDICATIESCHEMA BEHEREN -->
 <div id="medViewBeheer" style="display:none;">
   <form id="medAddForm" class="settings-box">
     <div class="quick-label"><span>Nieuw medicijn toevoegen</span></div>
@@ -155,14 +155,16 @@
 
     function normalizeMedEntry(raw, idx) {
       const r = (raw && typeof raw === 'object') ? raw : {};
+      // Alleen expliciet true met een geldige tijd telt als ingenomen
+      const hasTakenFlag = r.ingenomen === true && String(r.tijd || '').trim().length > 0;
       return {
         id: String(r.id || ('med_' + idx + '_' + Math.random().toString(36).slice(2, 6))),
         naam: resolveMedName(r),
         sterkte: String(r.sterkte || r.dosering || '').trim(),
         blok: String(r.blok || r.moment || 'Dagelijks').trim(),
         inname: String(r.inname || r.instructie || '').trim(),
-        ingenomen: r.ingenomen === true,
-        tijd: String(r.tijd || '').trim()
+        ingenomen: hasTakenFlag,
+        tijd: hasTakenFlag ? String(r.tijd || '').trim() : ''
       };
     }
 
@@ -178,9 +180,10 @@
       return (schemaArr || []).map((s, idx) => {
         const base = normalizeMedEntry(s, idx);
         const match = existingById[base.id] || existingByName[base.naam.toLowerCase()];
+        const isTakenToday = !!(match && match.ingenomen === true && match.tijd);
         return Object.assign({}, base, {
-          ingenomen: match ? match.ingenomen === true : false,
-          tijd: match ? (match.tijd || '') : ''
+          ingenomen: isTakenToday,
+          tijd: isTakenToday ? match.tijd : ''
         });
       });
     }
@@ -207,7 +210,7 @@
       document.getElementById('medProgressText').textContent = `${doneCount} / ${total} ingenomen (${pct}%)`;
       const bar = document.getElementById('medProgressBar');
       bar.style.width = pct + '%';
-      bar.style.background = pct === 100 ? 'var(--green)' : 'var(--accent)';
+      bar.style.background = (doneCount > 0 && pct === 100) ? 'var(--green)' : 'var(--accent)';
 
       if (!total) {
         box.innerHTML = `<div class="overview-card">Nog geen medicijnen in je schema. Ga naar <strong>📋 Medicijnen</strong> om medicijnen toe te voegen.</div>`;
@@ -243,12 +246,13 @@
     window.__medToggleCheck = async function(idx) {
       const item = dagItems[idx];
       if (!item) return;
-      item.ingenomen = !item.ingenomen;
-      item.tijd = item.ingenomen ? window.LWApp.nowTimeStr() : '';
+      const nextTaken = !item.ingenomen;
+      item.ingenomen = nextTaken;
+      item.tijd = nextTaken ? window.LWApp.nowTimeStr() : '';
       await window.LWDB.set(daglijstPath(activeDayStr), { datum: activeDayStr, items: dagItems });
       renderDagList();
       window.LWApp.showToast(
-        item.ingenomen
+        nextTaken
           ? `${resolveMedName(item)} afgevinkt (${item.tijd}).`
           : `${resolveMedName(item)} weer op open gezet.`
       );
@@ -263,7 +267,7 @@
     };
 
     window.__medArchiveDay = async function() {
-      const taken = dagItems.filter(it => it.ingenomen === true);
+      const taken = dagItems.filter(it => it.ingenomen === true && it.tijd);
       if (!taken.length) {
         window.LWApp.showToast('Vink eerst één of meer ingenomen medicijnen aan.', 'error');
         return;
@@ -381,7 +385,12 @@
       const schList = Array.isArray(rawSchema) ? rawSchema : (rawSchema && typeof rawSchema === 'object' ? Object.values(rawSchema) : []);
       schemaItems = schList.map((x, i) => normalizeMedEntry(x, i));
 
-      const existingDag = (rawDag && Array.isArray(rawDag.items)) ? rawDag.items : (Array.isArray(rawDag) ? rawDag : []);
+      // Alleen een daglijst gebruiken die ook echt bij de datum van vandaag hoort
+      const isMatchingDay = rawDag && (!rawDag.datum || String(rawDag.datum).slice(0, 10) === activeDayStr);
+      const existingDag = isMatchingDay
+        ? (Array.isArray(rawDag.items) ? rawDag.items : (Array.isArray(rawDag) ? rawDag : []))
+        : [];
+
       dagItems = buildDagFromSchema(schemaItems, existingDag);
 
       archiefList = Array.isArray(rawArch) ? rawArch : (rawArch && typeof rawArch === 'object' ? Object.values(rawArch) : []);
